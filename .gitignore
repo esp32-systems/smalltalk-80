@@ -1,0 +1,8 @@
+build/
+__pycache__/
+# The Xerox image and sources are not redistributable: copied in by the build, never committed.
+source/runtime/storage/
+*.image
+VirtualImage
+Smalltalk-80.sources
+Smalltalk-80.changes

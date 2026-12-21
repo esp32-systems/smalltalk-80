@@ -1,0 +1,299 @@
+# Plan: Smalltalk-80 running the original Xerox image
+
+## Goal
+
+A Smalltalk-80 virtual machine that runs the original Xerox virtual image
+(the 1983 "Version 2" distribution given to the licensees, the one described
+in the Blue Book) unchanged, with its display, mouse and keyboard, and that
+can save a snapshot and read the sources file.
+
+As in `/aux/claude/c65-emulator` and `/aux/claude/eloise`, there are twin
+implementations from one set of library code:
+
+- **Board:** the Olimex ESP32-P4-PC (Rev D): HDMI display, USB keyboard and
+  mouse on the hub, the image on the microSD card.
+- **PC:** the same library in an SDL3 window (Linux first; Windows and macOS
+  through the existing `common.*.make` files), with a directory standing in
+  for the SD card.
+
+Only the hardware abstraction layer differs. A program or image that runs on
+one runs on the other unchanged.
+
+## Rules
+
+- **Code:** code under `/aux/claude` is ours (MIT) and may be copied. Outside
+  sources (other Smalltalk-80 implementations, papers, web pages) are used as
+  **reference only**: read for understanding and used to check results, never
+  copied. Where an outside source settled a question, say so in a comment
+  with the reference, not the code.
+- **Reference material** (books, PDFs, the Xerox distribution, outside source
+  trees) is kept outside the tree, in `/aux/claude/smalltalk-sources/`, as in
+  `p-system-sources`. Only what the build needs (the image, the sources file)
+  is copied into `source/runtime/storage`.
+- **One step at a time:** nothing is downloaded, researched or built until
+  the stage is agreed. Each stage ends with a check before the next starts.
+- A `files.md` in every directory; the project under local git (`main`, no
+  remote).
+
+## Layout
+
+Follows `c65-emulator`:
+
+```
+smalltalk/
+  documents/        plan.md, vm.md (the VM as the image sees it), hardware.md,
+                    image-format.md, primitives.md, references.md, status.md
+  source/
+    environment/    board/ (platformio.ini, sdkconfig.defaults), board.make,
+                    emulator.make, common.*.make   <- from c65-emulator
+    library/        common, display, usb, hid, keyboard, storage, control
+                                                   <- from c65-emulator
+                    objmem, interp, primitives, bitblt, st80io  <- new
+    runtime/        the SDL3 host (PC); storage/ is the PC's "SD card"
+    apps/smalltalk/ the application: Makefile with make emulator, make run,
+                    make test, make upload
+    scripts/        Python tools (image inspector, trace compare, control)
+  tools/            tools for the reference material (OCR, shar extraction)
+  build/
+```
+
+## Progress
+
+`[x]` done, `[ ]` to do, `[~]` in progress.
+
+## Stage 1: specification
+
+- [x] Collect the references into `/aux/claude/smalltalk-sources/` and list
+      them in `documents/references.md`:
+  - the Blue Book, *Smalltalk-80: The Language and its Implementation*
+    (Goldberg and Robson, 1983), Part Four: the formal specification of the
+    object memory, interpreter and primitives;
+  - *Smalltalk-80: Bits of History, Words of Advice* (Krasner, 1983): the
+    first implementations, their speeds and their mistakes;
+  - the Xerox Version 2 distribution: the virtual image, the
+    `Smalltalk-80.sources` file, the documentation that came with it, and
+    the bytecode trace files for checking a new interpreter, if they are in
+    the copy found (Mario Wolczko's archive is the expected source);
+  - outside implementations to read, for reference only (for example Dan
+    Banay's C++ version and Rochus Keller's, both of which run this image).
+  - check and record the image's redistribution terms.
+- [x] `documents/image-format.md`: the file layout (header, object space,
+      object table), word order, how object space and the object table are
+      found, the header fields of each object.
+- [x] `documents/vm.md`: the object pointer format (15-bit OOPs and
+      SmallIntegers), the object table entry bits, the fixed objects
+      (nil, true, false, the special selectors, the classes the VM knows),
+      contexts, method headers and literal frames, the bytecode set.
+- [x] `documents/primitives.md`: every primitive the Blue Book defines,
+      and which ones the Xerox image calls outside the Blue Book (found by
+      scanning its methods with the stage-3 inspector). The file and disk
+      primitives in particular are not in the Blue Book and must be found
+      from the image itself.
+- [x] `documents/hardware.md`: what the VM provides: the display bitmap
+      and its size, the cursor, the three mouse buttons (red, yellow, blue)
+      and how a two- or three-button USB mouse maps to them, the keyboard
+      event words the image's `InputState` decodes, the clocks, the files.
+      The board's own parts are as `c65-emulator/documents/hardware.md`.
+
+**Check:** the documents agree with the image, as read by the inspector.
+**Passed (2026-12-21):** the image loads with no integrity errors; the
+inspector's method names match the distribution's `method_table`; the
+fixed OOPs, Float format, special selectors, primitives, keyboard map and
+button numbering were all read from the image. **Stage 1 complete.**
+
+## Stage 2: the framework (twin builds)
+
+- [ ] Copy from `c65-emulator`: `environment/`, `runtime/`, and the
+      library parts `common`, `display`, `usb`, `hid`, `keyboard`, `storage`
+      (and later `control`). Remove what is C65-specific.
+- [ ] `apps/smalltalk`: an application that opens the display, reads the
+      keyboard and mouse and lists the storage, on both the PC and the board.
+- [ ] Command line on the PC: `-image <file>`, `-storage <dir>`, `-trace`,
+      `-headless`, `-scale`.
+
+**Check:** `make emulator` and `make upload` both build; the same test
+picture and the same input echo appear on the PC and on HDMI.
+
+## Stage 3: object memory and image loader
+
+- [ ] `objmem`: object space and object table in memory, with accessors
+      (fetch and store pointer, word and byte; class; size; the OT bits).
+      On the board the object space is in PSRAM; the object table (64K
+      words) may go in on-chip SRAM for speed (decided in stage 9 from
+      measurements).
+- [ ] Image loader: read the file from storage, fix the word order, build
+      the table.
+- [ ] Integrity check on load: every live OT entry points into object space,
+      every class pointer is a class, every pointer field is a SmallInteger
+      or a live OOP.
+- [~] `scripts/stimage.py`, a Python image inspector, written from the
+      documents: lists classes, their method dictionaries and
+      disassembled methods, finds every primitive number used, prints an
+      object. Used to confirm the stage-1 documents and to debug later.
+
+**Check:** the image loads and passes the integrity check in both builds;
+the inspector and the C loader agree on object counts and a sample of
+objects.
+
+## Stage 4: the interpreter
+
+- [ ] Fetch and dispatch of all the bytecodes: stack, push and store, jump,
+      send (including the special selectors), return.
+- [ ] Contexts: method and block contexts, the active context and its
+      cached registers (IP, SP, method, receiver, home).
+- [ ] Message lookup through the class hierarchy, `doesNotUnderstand:`, and
+      a method cache.
+- [ ] Primitives, in groups: SmallInteger arithmetic; Float; LargeInteger
+      (only if the image calls them; otherwise its Smalltalk fallback code
+      runs); subscript and stream; storage management (`new`, `become:`,
+      `instVarAt:`, `asOop`, `someInstance`/`nextInstance`); control
+      (`perform:`, `value`, `blockCopy:`); processes and semaphores (signal,
+      wait, resume, suspend, the asynchronous signals); system
+      (`==`, `class`, `quit`, `snapshot`).
+- [ ] Process switching and the pending-semaphore queue, checked between
+      bytecodes.
+- [ ] Trace output: bytecode, receiver class, selector, depth (`-trace`), in
+      the same form as the Xerox trace files where those exist.
+
+**Check:** the first N bytecodes, with their sends and results, match the
+Xerox trace files (`scripts/tracecmp.py`). Without them: the image runs
+its start-up, and a headless run evaluates simple expressions.
+
+## Stage 5: memory management
+
+The Blue Book describes reference counting plus a mark-sweep collector for
+cycles. A mark-sweep collector with compaction (moving objects is cheap,
+because everything goes through the object table) is simpler and is the
+proposed choice; reference counting is not implemented unless the
+measurements in stage 9 call for it.
+
+- [ ] Allocation from free space, and free OT entries.
+- [ ] Mark from the roots (the special objects, the active context, the
+      process scheduler), sweep, compact.
+- [ ] `become:` and the instance enumeration primitives against the
+      collector.
+
+**Check:** a headless run that allocates heavily (a loop building
+collections) runs for minutes with a stable free space, and the integrity
+check passes after every collection in a debug build.
+
+## Stage 6: display, BitBlt and the cursor
+
+- [ ] BitBlt (`copyBits`): all sixteen combination rules, the halftone,
+      clipping, overlap in either direction; and `drawLoopX:Y:` if the
+      image uses it as a primitive.
+- [ ] `beDisplay`: the display bitmap is the image's `DisplayScreen`. It is
+      copied to the frame buffer, only the changed rectangles, each frame.
+- [ ] `beCursor`: the 16×16 cursor drawn over it, and the cursor position.
+- [ ] The display size: the image's own size first (expected 640×480; to
+      be confirmed in stage 1), placed on the 1280×720 HDMI output either
+      1:1 centred or scaled. A larger Smalltalk screen (e.g. 1280×720 or
+      640×360 at 2×) is an option once the original size works.
+
+**Check:** the image's screen appears identically on the PC and the board;
+a set of BitBlt cases (`scripts/bitblt-tests`) gives the same bits as a
+simple reference written in Python from the Blue Book's specification.
+
+## Stage 7: input and time
+
+- [ ] Mouse: position, the three buttons as red/yellow/blue, sampling and
+      `cursorLink:`.
+- [ ] Keyboard: PC key codes to the event words the image's `InputState`
+      expects (the Xerox keyboard), with the keys that have no PC equivalent
+      (for example the left arrow for assignment and the up arrow for return)
+      on spare keys, documented in `hardware.md`.
+- [ ] The input event queue and the input semaphore.
+- [ ] Clocks: `secondClock` (seconds since 1 January 1901),
+      `millisecondClock`, and `signal:atMilliseconds:` for `Delay`.
+- [ ] Idle: when only the idle process runs, sleep until the next event or
+      timer, so the PC is not busy and the board can do other work.
+
+**Check:** the image is usable: windows can be opened, moved and closed;
+a browser shows code; text can be typed and a `printIt` works.
+
+## Stage 8: files and snapshot
+
+- [ ] A file system for the image: it has none of its own (stage 1 found
+      only the Alto disk primitives). Proposed: file classes and primitives
+      of our own, on the storage library (a directory on the PC, FAT on the
+      SD card), filed in once and kept by a snapshot (primitives.md, Files).
+- [ ] The sources and changes files, so the browser shows method source
+      and edits are recorded.
+- [ ] `snapshot`: write the image back to storage, in the original format,
+      and restart from it.
+
+**Check:** browse a method's source; change a method, snapshot, quit,
+reload, and the change is there; the saved image also loads in the other
+build.
+
+## Stage 9: the board, and speed
+
+- [ ] Run the application on the ESP32-P4-PC with the image on the SD card.
+      The interpreter on one core; USB on the other, as in `c65-emulator`.
+- [ ] Measure with the image's own benchmarks (the "Bits of History"
+      macro and micro benchmarks, if they are in the image) on both builds;
+      compare with the published figures for the Dorado and the other 1983
+      machines.
+- [ ] Speed-ups as the measurements show the need: the method cache size;
+      the object table in on-chip SRAM; the display copy moved to the second
+      core; a faster dispatch (computed goto, where the compiler allows it).
+
+**Check:** the board runs the image at a usable speed, with the same
+results as the PC.
+
+## Stage 10: tools and finishing
+
+- [ ] `control.py` (from `c65-emulator`): files on the SD card, type into
+      the image, screenshot, reset, through the USB-C port or the PC's TCP
+      port.
+- [ ] A VM debugger: stop, show the active context, the stack, the
+      process list; step a bytecode.
+- [ ] A system menu (as the C65's disk menu): choose an image, reset,
+      snapshot.
+- [ ] A larger Smalltalk screen (`DisplayScreen displayExtent:`), e.g.
+      1280 × 720 at 1:1 on the board.
+- [ ] `README.md` and `documents/limits.md`: what works and what does not.
+
+## Testing
+
+- **Image integrity** after load, after every collection (debug build),
+  and after a snapshot.
+- **Trace comparison** against the Xerox trace files: the strongest single
+  test of the interpreter, if the files are available.
+- **Headless tests** (`make test`): the PC build runs the image without a
+  window, types expressions in through the input queue, and reads results
+  back (from the transcript or the display as text, decided in stage 4),
+  compared with expected output.
+- **BitBlt tests** against a Python reference.
+- **Twin check:** every test that can runs on both builds and gives the same
+  answer.
+
+## Open questions
+
+- On HDMI: 1:1 centred, or ×1.5 to fill the height? (hardware.md, Display)
+- Mouse with fewer than three buttons: Alt + left as blue is proposed.
+- Files (stage 8): new file classes and primitives of our own (proposed),
+  or emulate the Alto disk? (primitives.md, Files)
+
+Settled:
+
+- The screen (2026-12-21): 640 × 480 first; enlarge it later, once the
+  original size works (an item in stage 10).
+
+- The image: Wolczko's copy of the Xerox Version 2 tape. Traces 2 and 3
+  are with it; trace 1 is not.
+- The image has no usable file system: only Alto disk primitives (128, 135).
+- Floats are IEEE single precision, high word first.
+
+## Risks
+
+- **Undocumented primitives** in the Xerox image (files, possibly others):
+  mitigated by scanning the image for every primitive number in stage 1
+  and reading what the methods expect when a primitive fails.
+- **Interpreter bugs** that show only deep into start-up: the trace files,
+  the integrity check and the inspector.
+- **Speed on the board:** PSRAM latency on every object access. Measured
+  early (stage 3 can time a walk of the whole image) so the layout can be
+  chosen before the interpreter is built around it.
+- **Keyboard mapping:** the Xerox keyboard's codes and special characters;
+  resolved from the image's `InputState` code.
