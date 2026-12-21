@@ -13,6 +13,7 @@
 
 #include <stdio.h>
 #include "stpc.h"
+#include "app.h"
 
 static uint32_t seed = 1;
 

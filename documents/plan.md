@@ -329,8 +329,14 @@ results as the PC.
       with its stack), `processes`, `step [n]`, `resume`
       (library/interp/src/debug.c). The same commands are in the board's
       control; untried there until the board is back.
-- [ ] A system menu (as the C65's disk menu): choose an image, reset,
+- [x] A system menu (as the C65's disk menu): choose an image, reset,
       snapshot.
+      Passed (2026-12-21, PC): Print Screen opens it, drawn in the image's
+      own font; Return starts the chosen image (and it is the start image
+      from then on), R reloads the running one, S has the image save
+      itself (Smalltalk's own save, through HostFiles.st's SaveRequests
+      process and primitive 160) and the saved image reloads and responds
+      (apps/smalltalk/menu.c).
 - [x] A larger Smalltalk screen (`DisplayScreen displayExtent:`), e.g.
       1280 × 720 at 1:1 on the board.
       Passed (2026-12-21, PC): `DisplayScreen displayExtent: 1280@720`

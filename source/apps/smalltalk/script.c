@@ -9,6 +9,8 @@
 //                      press red|yellow|blue / release
 //                      type <text>         the rest of the line ; \n is return
 //                      shot <file>         the display, as a PPM
+//                      key <name>          a key for the system menu : sysrq up down
+//                                          s r enter esc
 //                      quit
 //      Date :      21st December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -20,6 +22,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "stpc.h"
+#include "usb_keycodes.h"
+#include "app.h"
 
 #ifdef RUNTIME
 
@@ -61,6 +65,11 @@ bool SCRIPTUpdate(void) {
         if (strcmp(line,"release") == 0) INPSetButtons(0);
         if (strcmp(line,"type") == 0) INPType(arg);
         if (strcmp(line,"shot") == 0) _Shot(arg);
+        if (strcmp(line,"key") == 0) {
+            static const char *names[] = { "sysrq","up","down","s","r","enter","esc",NULL };
+            static const uint8_t codes[] = { KEY_SYSRQ,KEY_UP,KEY_DOWN,KEY_S,KEY_R,KEY_ENTER,KEY_ESC };
+            for (int i = 0;names[i] != NULL;i++) if (strcmp(arg,names[i]) == 0) MENUKey(codes[i]);
+        }
         if (strcmp(line,"quit") == 0) return false;
     }
     return true;

@@ -10,16 +10,16 @@
 // *******************************************************************************************
 
 #include "stpc.h"
+#include "app.h"
 
 static char *imageName = NULL;                                                      // -image <file>, or the last snapshot
 static bool imageGiven = false;
 static int traceCount = 0;                                                          // -trace <n> or -trace2 <n>
 static bool traceBytecodes = false;
 static const char *scriptName = NULL;                                               // -script <file>
-bool SCRIPTOpen(const char *name);
-bool SCRIPTUpdate(void);
 static int bbTests = 0;                                                             // -bbtest <n>
-void BBTest(int n);
+static char chosenImage[FS_MAXFILENAMESIZE + 1];                                    // From the menu
+static bool reloadSame = false;                                                     // The menu's reset
 
 /**
  * @brief      Read the application's options (help.txt). None on the board.
@@ -76,6 +76,18 @@ static int _Run(void) {
         CTLUpdate();
         if (CTLResetWanted()) { LOG("Reset");return INT_STOP_NONE; }
         if (CTLIsPaused()) { COMUpdate();COMWait(10);continue; }
+        int menu = MENUUpdate();                                                    // The system menu (Print Screen)
+        if (menu == MENU_RESET) { LOG("Reset (menu)");reloadSame = true;return INT_STOP_NONE; }
+        if (menu == MENU_CHOOSE) {
+            LOG("Image %s chosen (menu)",MENUChosen());
+            strcpy(chosenImage,MENUChosen());imageName = chosenImage;
+            reloadSame = true;imageGiven = false;                                   // (Later resets : lastimage)
+            return INT_STOP_NONE;
+        }
+        if (menu == MENU_OPEN) {
+            COMUpdate();SCRIPTUpdate();COMWait(10);
+            continue;
+        }
         INTCheckTimer();
         uint32_t polls = intMousePolls,writes = bbScreenWrites;
         r = INTRun(5000);
@@ -127,7 +139,8 @@ int MAINPROGRAM(void) {
     HIDInitialise();
     LOG("Smalltalk-80 : %s, free %u bytes",COMPlatformName(),(unsigned)COMGetFreeSystemMemory());
     while (COMAppRunning()) {
-        if (!imageGiven) imageName = (char *)INTStartImage("VirtualImage");         // Each time : RESET may follow install
+        if (!imageGiven && !reloadSame) imageName = (char *)INTStartImage("VirtualImage");  // Each time : RESET may follow install
+        reloadSame = false;
         DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x404040);                            // Grey : loading
         DSPFlush(0,DSP_HEIGHT);
         SCRRedrawAll();
@@ -140,6 +153,7 @@ int MAINPROGRAM(void) {
         } else {
             INTInitialise();
             INTSetImageName(imageName);
+            MENUSetImage(imageName);
             if (bbTests > 0) {                                                      // -bbtest n : BitBlt cases, then stop
                 BBTest(bbTests);
                 #ifdef RUNTIME

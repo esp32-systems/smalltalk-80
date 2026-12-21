@@ -165,6 +165,16 @@ byte are the file (0 Smalltalk-80.sources, 1 Smalltalk-80.changes). Found
 by checking that the text at each position starts with the method's
 selector (`stimage.py source`).
 
+## System menu
+
+**Print Screen** opens it, over the Smalltalk screen, which stops while it
+is open. It lists the images on the storage (`VirtualImage` and `*.im`).
+Up and down choose; **Return** starts the image chosen (the VM starts from
+it from then on, through `lastimage`); **S** has the image save itself
+(as the screen menu's save; needs HostFiles.st), to its own `.im` or to
+`snapshot.im`; **R** loads the running image again; **Print Screen**,
+**Escape** or **Backspace** close it.
+
 ## Snapshot and quit
 
 | | |

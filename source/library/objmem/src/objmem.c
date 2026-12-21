@@ -314,11 +314,21 @@ bool OMIsValid(OOP p) {
  * @return     Its value, 0 if there is no such global.
  */
 OOP OMGlobalValue(const char *name) {
-    OOP smalltalk = OMFetchPointer(OOP_SMALLTALK_ASSOCIATION,1);
-    uint32_t n = OMWordLength(smalltalk);
+    return OMDictionaryAt(OMFetchPointer(OOP_SMALLTALK_ASSOCIATION,1),name);
+}
+
+/**
+ * @brief      The value for a Symbol key in a dictionary of Associations (Smalltalk, or a
+ *             pool such as TextConstants), by name.
+ *
+ * @return     The value, or 0 if it is not there.
+ */
+OOP OMDictionaryAt(OOP dictionary,const char *name) {
+    if (OMIsInteger(dictionary) || dictionary == OOP_NIL || !OMHasPointers(dictionary)) return 0;
+    uint32_t n = OMWordLength(dictionary);
     char text[64];
     for (uint32_t i = 0;i < n;i++) {
-        OOP a = OMFetchPointer(smalltalk,i);
+        OOP a = OMFetchPointer(dictionary,i);
         if (OMIsInteger(a) || a == OOP_NIL || !OMHasPointers(a) || OMWordLength(a) < 2) continue;
         char *s = OMSymbolText(OMFetchPointer(a,0),text,sizeof(text));
         if (s != NULL && strcmp(s,name) == 0) return OMFetchPointer(a,1);

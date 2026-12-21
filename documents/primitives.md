@@ -130,6 +130,7 @@ pages, page n at byte (n − 1) × 512.
 | 157 | `HostFileDirectory>>primRename: old to: new` | Renames it |
 | 158 | `String class>>fromHostFile: name` | The whole file (up to 60,000 bytes) as a String, LF made CR: the bootstrap |
 | 159 | `HostFile>>primSnapshotName: name` | The next snapshot (97) is written to this file (`beSnapshotFile`) |
+| 160 | `HostFileDirectory class>>primSavePrefix` | The name the system menu's save asks for (without `.im`) |
 
 Names are Strings or Symbols, 1 to 123 characters, without `/` or `\`.
 A primitive fails on a bad argument or a storage error; the Smalltalk
@@ -142,3 +143,10 @@ the image was loaded from. The running system gets nil as the answer; the
 image written resumes with the receiver, so `snapshotAs:thenQuit:` can
 tell them apart. The name is also written to the file `lastimage`, and
 the VM starts from that image when it is not given `-image`.
+
+**The system menu's save.** HostFiles.st also starts a process waiting on
+the global `SaveRequests`; the menu (S) signals it, and the process runs
+`Smalltalk snapshotAs: HostFileDirectory primSavePrefix thenQuit: false`.
+The VM does not save the image itself between bytecodes: the image's own
+save also prepares the Delays and, on resuming, reconnects the display,
+cursor, input and timer (`Smalltalk install`), which the VM alone cannot.

@@ -165,6 +165,12 @@ rename: aFile newName: newName
 reset
 	index _ 0! !
 
+!HostFileDirectory class methodsFor: 'saving'!
+primSavePrefix
+	"The name to save as, for the system menu (without '.im')."
+	<primitive: 160>
+	^'snapshot'! !
+
 "Use them : the storage is Disk, with the sources and the changes."
 Disk _ HostFileDirectory new setDirectory: nil directoryName: 'storage'.
 Disk open.
@@ -172,4 +178,11 @@ SourceFiles _ Array new: 2.
 SourceFiles at: 1 put: (FileStream oldFileNamed: 'Smalltalk-80.sources').
 SourceFiles at: 2 put: (FileStream fileNamed: 'Smalltalk-80.changes').
 (SourceFiles at: 1) readOnly.
+"The system menu's save (Print Screen, S) : the VM signals SaveRequests, and this
+process saves the image as Smalltalk's own save does."
+Smalltalk at: #SaveRequests put: Semaphore new.
+[[true] whileTrue:
+	[(Smalltalk at: #SaveRequests) wait.
+	 Smalltalk snapshotAs: HostFileDirectory primSavePrefix thenQuit: false]]
+		forkAt: Processor userInterruptPriority.
 Transcript cr; show: 'Host files installed : Disk, SourceFiles'; cr!

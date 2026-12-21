@@ -225,19 +225,66 @@ static void _WholeFile(void) {
  *             them apart this way).
  */
 static void _Snapshot(void) {
+    if (!INTSnapshot(imageFile)) { primitiveFail();return; }
+    pop(1);push(OOP_NIL);
+}
+
+//
+//      Saving from the system menu : the image's own save, run by a process (HostFiles.st)
+//      waiting on the global SaveRequests, which the VM signals. 160 answers the prefix.
+//
+static char savePrefix[FS_MAXFILENAMESIZE + 1] = "snapshot";
+
+/**
+ * @brief      Ask the image to save itself, as prefix.im (Smalltalk snapshotAs:thenQuit:).
+ *
+ * @return     false if it can't : HostFiles.st has not been filed in.
+ */
+bool INTRequestSave(const char *prefix) {
+    OOP s = OMGlobalValue("SaveRequests");
+    if (s == 0 || OMIsInteger(s) || s == OOP_NIL || OMClassOf(s) != OOP_CLASS_SEMAPHORE) return false;
+    if (strlen(prefix) > FS_MAXFILENAMESIZE - 3) return false;
+    strcpy(savePrefix,prefix);
+    INTAsynchronousSignal(s);
+    return true;
+}
+
+static OOP _SavePrefix(void) {
+    int len = strlen(savePrefix);
+    OOP r = instantiateBytes(OOP_CLASS_STRING,len);
+    for (int i = 0;i < len;i++) OMStoreByte(r,i,savePrefix[i]);
+    return r;
+}
+
+/**
+ * @brief      The image to start from next time (lastimage).
+ */
+void INTSetStartImage(const char *name) {
+    int32_t e = FSCreate(LAST_IMAGE);
+    int32_t h = (e < 0) ? e : FSOpen(LAST_IMAGE);
+    if (h >= 0) { FSWrite(h,(void *)name,strlen(name));FSClose(h); }
+}
+
+/**
+ * @brief      Write the image as it is, between bytecodes or in primitive 97 (which then
+ *             answers nil ; the saved image resumes with the receiver as the answer) : the
+ *             garbage collected, the active context stored in its process. It is the image
+ *             to start from next time.
+ *
+ * @return     true if it was written.
+ */
+bool INTSnapshot(const char *name) {
+    char fileName[FS_MAXFILENAMESIZE + 1];
+    if (strlen(name) > FS_MAXFILENAMESIZE) return false;
+    strcpy(fileName,name);
     _Close();
     INTCollectGarbage();
     storeContextRegisters();
     OMStorePointer(activeProcess(),SUSPENDED_CONTEXT_INDEX,activeContext);
-    bool ok = OMSaveImage(imageFile);
-    LOG("Snapshot to %s : %s",imageFile,ok ? "written" : "failed");
-    if (ok) {                                                                       // Start from it next time
-        int32_t e = FSCreate(LAST_IMAGE);
-        int32_t h = (e < 0) ? e : FSOpen(LAST_IMAGE);
-        if (h >= 0) { FSWrite(h,imageFile,strlen(imageFile));FSClose(h); }
-    }
-    if (!ok) { primitiveFail();return; }
-    pop(1);push(OOP_NIL);
+    bool ok = OMSaveImage(fileName);
+    LOG("Snapshot to %s : %s",fileName,ok ? "written" : "failed");
+    if (ok) INTSetStartImage(fileName);
+    return ok;
 }
 
 /**
@@ -278,6 +325,7 @@ bool filePrimitive(int index) {
             if (!_Name(stackValue(1),name) || !_Name(stackValue(0),other) || FSRename(name,other) < 0) { primitiveFail();return true; }
             pop(2);return true;
         case 158: _WholeFile();return true;
+        case 160: { OOP r = _SavePrefix();pop(1);push(r);return true; }
         case 159:
             if (!_Name(stackTop(),name)) { primitiveFail();return true; }
             INTSetImageName(name);

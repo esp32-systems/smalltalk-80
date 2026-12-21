@@ -24,7 +24,10 @@ void INTSetLocalTimeZone(void);
 void INTSetImageName(const char *name);
 int INTDebugContexts(char *buffer,int size);                                        // Debugger : the context chain
 int INTDebugProcesses(char *buffer,int size);                                       // Debugger : the processes
-const char *INTStartImage(const char *defaultName);                                 // The last snapshot, or the default                                             // Where snapshots are written
+const char *INTStartImage(const char *defaultName);
+void INTSetStartImage(const char *name);                                            // Start from this one next time
+bool INTSnapshot(const char *name);
+bool INTRequestSave(const char *prefix);                                            // Ask the image to save itself                                                 // Save the image now                                 // The last snapshot, or the default                                             // Where snapshots are written
 int INTActivePriority(void);                                                        // The active process's priority                                                     // The image shows local time                                                     // Millisecond clock
 int INTInputWordsWaiting(void);
 uint32_t INTTimerDue(void);                                                         // ms until the timer is due
