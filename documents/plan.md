@@ -308,9 +308,12 @@ copied with `control.py put`, loads and runs, as `lastimage` names it.
       machines.
       Done (2026-12-21): documents/benchmark.md. The board is 2.7× a Dorado
       on the macro tests (geometric mean), the PC 79×.
-- [ ] Speed-ups as the measurements show the need: the method cache size;
+- [x] Speed-ups as the measurements show the need: the method cache size;
       the object table in on-chip SRAM; the display copy moved to the second
       core; a faster dispatch (computed goto, where the compiler allows it).
+      Done (2026-12-21), documents/benchmark.md: method contexts reused,
+      collections without compaction, the screen drawn on core 1, a
+      256 KB L2 cache. The board went from 2.7× to 6.1× a Dorado.
 
 **Check:** the board runs the image at a usable speed, with the same
 results as the PC.
