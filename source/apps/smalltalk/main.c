@@ -76,6 +76,8 @@ static int _Run(void) {
         CTLUpdate();
         if (CTLResetWanted()) { LOG("Reset");return INT_STOP_NONE; }
         if (CTLIsPaused()) { COMUpdate();COMWait(10);continue; }
+        uint8_t key = CTLMenuKey();
+        if (key != 0) MENUKey(key);
         int menu = MENUUpdate();                                                    // The system menu (Print Screen)
         if (menu == MENU_RESET) { LOG("Reset (menu)");reloadSame = true;return INT_STOP_NONE; }
         if (menu == MENU_CHOOSE) {

@@ -335,14 +335,15 @@ results as the PC.
       from then on), R reloads the running one, S has the image save
       itself (Smalltalk's own save, through HostFiles.st's SaveRequests
       process and primitive 160) and the saved image reloads and responds
-      (apps/smalltalk/menu.c).
+      (apps/smalltalk/menu.c). On the board, it opens and closes
+      (`control.py key`).
 - [x] A larger Smalltalk screen (`DisplayScreen displayExtent:`), e.g.
       1280 × 720 at 1:1 on the board.
       Passed (2026-12-21, PC): `DisplayScreen displayExtent: 1280@720`
       (do it) fills the screen at 1:1, the windows redraw, and the mouse
       and menus work across it. Any size up to 1280 × 720
-      works (it is centred). The board's screen copy for the larger size
-      is to be timed when the board is back.
+      works (it is centred). On the board too (2026-12-21), done through
+      `control.py mouse`, `type` and `shot`.
 - [ ] `README.md` and `documents/limits.md`: what works and what does not.
 
 ## Testing

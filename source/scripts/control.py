@@ -250,6 +250,10 @@ def Main():
   reset                         load the image again and start it
   pause / resume                stop and start the interpreter
 
+  mouse <x> <y> [red|yellow|blue]  move the pointer, holding a button (or none)
+  click <x> <y> [red|yellow|blue]  move, press, release (default red)
+  key <sysrq|up|down|s|r|enter|esc>  a key for the system menu
+
   context                       the debugger : the active context chain, with the stack
   processes                     the active process, and those ready to run
   step [n]                      run n bytecodes (default 1) then show the context ;
@@ -337,6 +341,22 @@ def Run(link,words):
         s = Status(link)
         print("image {0}, {1}{2}".format("running" if s["running"] else "not running",
                                         "paused" if s["paused"] else "not paused",", typing" if s["typing"] else ""))
+    elif command in ("mouse","click"):
+        Need(words,2,3,command + " <x> <y> [red|yellow|blue]")
+        bits = { "red":1,"yellow":4,"blue":2,"none":0 }
+        button = bits[words[2]] if len(words) > 2 else (1 if command == "click" else 0)
+        x,y = int(words[0]),int(words[1])
+        if command == "click":
+            link.Command("MOUSE","{0:X}".format(x),"{0:X}".format(y),"0")
+            time.sleep(0.3)
+        link.Command("MOUSE","{0:X}".format(x),"{0:X}".format(y),"{0:X}".format(button))
+        if command == "click":
+            time.sleep(0.3)
+            link.Command("MOUSE","{0:X}".format(x),"{0:X}".format(y),"0")
+    elif command == "key":
+        Need(words,1,1,"key <name>")
+        codes = { "sysrq":0x46,"up":0x52,"down":0x51,"s":0x16,"r":0x15,"enter":0x28,"esc":0x29 }
+        link.Command("KEY","{0:X}".format(codes[words[0]]))
     elif command == "context":
         print(bytes.fromhex(link.Command("CONTEXT")).decode("latin-1"),end = "")
     elif command == "processes":

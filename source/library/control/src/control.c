@@ -29,6 +29,9 @@
 //      DELETE <file>               Delete a file, or an empty directory
 //      RENAME <old> <new>
 //      MKDIR <dir>
+//      MOUSE <x> <y> <buttons>     Move the pointer (Smalltalk screen pixels) and hold the
+//                                  buttons (1 red, 4 yellow, 2 blue)
+//      KEY <usb code>              A key for the system menu (Print Screen 46 opens it)
 //      TYPE <text>                 Type it (up to 255 characters ; wait until STATUS says done)
 //      RESET                       Load the image again and start it
 //      PAUSE, RESUME               Stop and start the interpreter
@@ -53,6 +56,7 @@ static int commandLength = 0;
 static char reply[LINE_SIZE];                                                       // The line going out
 static uint8_t data[MAX_DATA];
 static bool connected = false,paused = false,resetWanted = false,imageRunning = false;
+static uint8_t menuKey = 0;                                                         // KEY, for the menu
 static uint32_t lastCommand;
 
 // *******************************************************************************************
@@ -308,6 +312,16 @@ static void _Execute(void) {
     else if (strcmp(word,"RENAME") == 0) _Rename();
     else if (strcmp(word,"SHOT") == 0) _Shot();
     else if (strcmp(word,"TYPE") == 0) _Type();
+    else if (strcmp(word,"MOUSE") == 0) {
+        uint32_t x,y,b;
+        if (!_Number(1,&x) || !_Number(2,&y) || !_Number(3,&b)) { _Error("arguments",0);return; }
+        INPMoveTo(x,y);INPSetButtons(b);_Reply("OK");
+    }
+    else if (strcmp(word,"KEY") == 0) {
+        uint32_t k;
+        if (!_Number(1,&k) || k > 255) { _Error("arguments",0);return; }
+        menuKey = k;_Reply("OK");
+    }
     else if (strcmp(word,"RESET") == 0) { resetWanted = true;_Reply("OK"); }
     else if (strcmp(word,"STEP") == 0) _Step();
     else if (strcmp(word,"CONTEXT") == 0) _Text(INTDebugContexts);
@@ -353,6 +367,12 @@ bool CTLIsPaused(void) {
 /**
  * @return     true (once) if RESET has asked for the image to be loaded again.
  */
+uint8_t CTLMenuKey(void) {
+    uint8_t k = menuKey;
+    menuKey = 0;
+    return k;
+}
+
 bool CTLResetWanted(void) {
     bool r = resetWanted;
     resetWanted = false;
