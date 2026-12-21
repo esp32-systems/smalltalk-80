@@ -445,6 +445,7 @@ static void primitiveBlockCopy(void) {
 static void startBlock(OOP blockContext,int count) {
     OMStorePointer(blockContext,INSTRUCTION_POINTER_INDEX,OMFetchPointer(blockContext,INITIAL_IP_INDEX));
     OMStorePointer(blockContext,STACK_POINTER_INDEX,OMIntegerObject(count));
+    exposeContext(activeContext);                                                   // The block refers to it
     OMStorePointer(blockContext,CALLER_INDEX,activeContext);
     newActiveContext(blockContext);
 }

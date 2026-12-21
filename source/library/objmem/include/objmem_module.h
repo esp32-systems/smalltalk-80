@@ -27,6 +27,8 @@ typedef uint16_t OOP;                                                           
 #define OM_FLAG_ODD         (0x80)                                                  // Object table bits (word 0, low byte) :
 #define OM_FLAG_POINTERS    (0x40)                                                  // odd length, pointer fields, free entry.
 #define OM_FLAG_FREE        (0x20)
+#define OM_FLAG_EXPOSED     (0x08)                                                  // (VM only, not saved) a context
+                                                                                    // something else may refer to
 
 //
 //      Fixed OOPs (image-format.md)
@@ -82,6 +84,8 @@ static inline bool OMIsIntegerValue(int v)     { return v >= -16384 && v <= 1638
 static inline uint16_t *OMObject(OOP p)        { return omMemory + omLocation[p >> 1]; }
 static inline bool OMIsFree(OOP p)             { return (omFlags[p >> 1] & OM_FLAG_FREE) != 0; }
 static inline bool OMHasPointers(OOP p)        { return (omFlags[p >> 1] & OM_FLAG_POINTERS) != 0; }
+static inline bool OMIsExposed(OOP p)          { return (omFlags[p >> 1] & OM_FLAG_EXPOSED) != 0; }
+static inline void OMSetExposed(OOP p)         { omFlags[p >> 1] |= OM_FLAG_EXPOSED; }
 static inline bool OMIsOdd(OOP p)              { return (omFlags[p >> 1] & OM_FLAG_ODD) != 0; }
 static inline uint32_t OMSize(OOP p)           { return OMObject(p)[0]; }
 static inline uint32_t OMWordLength(OOP p)     { return OMObject(p)[0] - 2; }
@@ -106,6 +110,7 @@ void OMSwapPointers(OOP a,OOP b);                                               
 bool OMIsValid(OOP p);                                                              // SmallInteger or an object in use
 bool OMSaveImage(char *fileName);                                                   // Write an image (compact first)
 OOP OMGlobalValue(const char *name);
-OOP OMDictionaryAt(OOP dictionary,const char *name);                                                // Smalltalk at: name (0 if none)
+OOP OMDictionaryAt(OOP dictionary,const char *name);
+void OMExposeAll(OOP classOop);                                                // Smalltalk at: name (0 if none)
 uint32_t OMCollectGarbage(OOP *roots,int count);                                    // Collect : the number freed
 extern uint32_t omObjectCount;                                                      // Objects in use

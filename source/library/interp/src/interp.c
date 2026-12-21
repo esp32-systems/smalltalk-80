@@ -71,6 +71,29 @@ OOP instantiateBytes(OOP classOop,int bytes) {
 
 static inline bool isBlockContext(OOP c) { return OMIsInteger(OMFetchPointer(c,METHOD_INDEX)); }
 
+//
+//      Reusing method contexts. A MethodContext that returns can be used again for the next
+//      send, unless something else may refer to it : it was pushed as thisContext (which
+//      also makes blocks), it called a block (the block's caller), or it was stored in a
+//      Process. Then it, and so its senders, are "exposed" (an object table bit) and are
+//      left to the collector. The lists are emptied before each collection, so a context
+//      waiting to be used again holds nothing the collector has freed.
+//
+#define FREE_CONTEXTS   (64)
+static OOP freeContexts[2][FREE_CONTEXTS];                                          // Small (12) and large (32)
+static int freeContextCount[2];
+uint32_t intContextsReused = 0;
+
+/**
+ * @brief      Expose a context and its senders (or callers), up to one already exposed.
+ */
+void exposeContext(OOP c) {
+    while (c != OOP_NIL && !OMIsInteger(c) && !OMIsExposed(c)) {
+        OMSetExposed(c);
+        c = OMFetchPointer(c,SENDER_INDEX);                                         // (CALLER_INDEX for blocks : the same)
+    }
+}
+
 /**
  * @brief      Load the registers from the active context.
  */
@@ -213,9 +236,17 @@ void flushMethodCache(void) {
  * @brief      Make a new context for newMethod, moving the receiver and arguments into it.
  */
 static void activateNewMethod(void) {
-    int contextSize = largeContextFlagOf(newMethod) ? 32 : 12;
-    OOP newContext = instantiateClass(OOP_CLASS_METHODCONTEXT,contextSize + TEMP_FRAME_START,OM_FLAG_POINTERS);
-    if (stopReason != INT_STOP_NONE) return;
+    int large = largeContextFlagOf(newMethod) ? 1 : 0;
+    OOP newContext;
+    if (freeContextCount[large] > 0) {                                              // One that returned : clear its temps
+        newContext = freeContexts[large][--freeContextCount[large]];
+        intContextsReused++;
+        int temporaries = temporaryCountOf(newMethod);
+        for (int i = argumentCount + 1;i <= temporaries;i++) OMStorePointer(newContext,RECEIVER_INDEX + i,OOP_NIL);
+    } else {
+        newContext = instantiateClass(OOP_CLASS_METHODCONTEXT,(large ? 32 : 12) + TEMP_FRAME_START,OM_FLAG_POINTERS);
+        if (stopReason != INT_STOP_NONE) return;
+    }
     OMStorePointer(newContext,SENDER_INDEX,activeContext);
     OMStorePointer(newContext,INSTRUCTION_POINTER_INDEX,OMIntegerObject((literalCountOf(newMethod) + 1) * 2 + 1));
     OMStorePointer(newContext,STACK_POINTER_INDEX,OMIntegerObject(temporaryCountOf(newMethod)));
@@ -372,6 +403,7 @@ static void checkProcessSwitch(void) {
     if (newProcessWaiting) {
         newProcessWaiting = false;
         OOP active = OMFetchPointer(schedulerPointer(),ACTIVE_PROCESS_INDEX);
+        exposeContext(activeContext);
         OMStorePointer(active,SUSPENDED_CONTEXT_INDEX,activeContext);
         OMStorePointer(schedulerPointer(),ACTIVE_PROCESS_INDEX,newProcess);
         newActiveContext(OMFetchPointer(newProcess,SUSPENDED_CONTEXT_INDEX));
@@ -390,6 +422,7 @@ static void checkProcessSwitch(void) {
  */
 static void returnValue(OOP result,OOP context,bool fromBlock) {
     if (context == OOP_NIL || OMFetchPointer(context,INSTRUCTION_POINTER_INDEX) == OOP_NIL) {
+        exposeContext(activeContext);
         push(activeContext);                                                        // Gone : cannotReturn:
         push(result);
         sendSelector(OOP_SELECTOR_CANNOTRETURN,1);
@@ -398,6 +431,10 @@ static void returnValue(OOP result,OOP context,bool fromBlock) {
     if (traceCycles != 0) TRCReturn(fromBlock,result);
     OMStorePointer(activeContext,SENDER_INDEX,OOP_NIL);                             // nilContextFields
     OMStorePointer(activeContext,INSTRUCTION_POINTER_INDEX,OOP_NIL);
+    if (!fromBlock && !OMIsExposed(activeContext) && activeContext == homeContext) { // A method's own : use it again
+        int large = OMWordLength(activeContext) > 12 + TEMP_FRAME_START ? 1 : 0;
+        if (freeContextCount[large] < FREE_CONTEXTS) freeContexts[large][freeContextCount[large]++] = activeContext;
+    }
     activeContext = context;
     fetchContextRegisters();
     push(result);
@@ -484,7 +521,7 @@ static void cycle(void) {
         case 134: { int n = fetchByte();int s = fetchByte();sendSuper(literal(s),n);return; }
         case 135: pop(1);return;
         case 136: { OOP t = stackTop();push(t);return; }
-        case 137: push(activeContext);return;
+        case 137: exposeContext(activeContext);push(activeContext);return;
     }
     if (b >= 144 && b < 152) { jump((b & 7) + 1);return; }                          // Short jump
     if (b >= 152 && b < 160) { jumpIf(OOP_FALSE,(b & 7) + 1);return; }              // Short pop and jump on false
@@ -608,6 +645,8 @@ bool intCheckAfterCollect = false;                                              
  *             a root ; the active context's IP and SP are stored first, so the collector
  *             sees its stack.
  */
+uint64_t intCollectMicros = 0;                                                      // Time collecting (profile)
+
 void INTCollectGarbage(void) {
     OOP roots[16 + MAX_SEMAPHORES];
     int n = 0;
@@ -617,7 +656,10 @@ void INTCollectGarbage(void) {
     if (newProcessWaiting) roots[n++] = newProcess;
     for (int i = 0;i < semaphoreIndex;i++) roots[n++] = semaphoreList[i];
     n = addPrimitiveRoots(roots,n);
+    freeContextCount[0] = freeContextCount[1] = 0;                                  // (They are garbage now)
+    uint64_t start = COMClockMicroseconds();
     OMCollectGarbage(roots,n);
+    intCollectMicros += COMClockMicroseconds() - start;
     collections++;
     flushMethodCache();                                                             // Freed OOPs may be reused
     fetchContextRegisters();
@@ -650,6 +692,9 @@ void resetPrimitives(void);
 void INTInitialise(void) {
     resetPrimitives();
     flushMethodCache();
+    freeContextCount[0] = freeContextCount[1] = 0;
+    OMExposeAll(OOP_CLASS_METHODCONTEXT);                                           // The image's own contexts
+    OMExposeAll(OOP_CLASS_BLOCKCONTEXT);
     newProcessWaiting = false;semaphoreIndex = 0;
     stopReason = INT_STOP_NONE;cycleCount = 0;
     activeContext = OMFetchPointer(activeProcess(),SUSPENDED_CONTEXT_INDEX);

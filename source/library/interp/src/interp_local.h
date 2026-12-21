@@ -162,4 +162,5 @@ void TRCReturn(bool fromBlock,OOP value);
 extern uint32_t traceCycles;
 extern bool traceBytecodes;
 void TRCBytecode(int bytecode);
-void describe(OOP p,char *buffer,int size);                                          // As the traces (trace.c)
+void describe(OOP p,char *buffer,int size);
+void exposeContext(OOP c);                                                          // It may be referred to : not reused                                          // As the traces (trace.c)

@@ -72,6 +72,7 @@ static int _Run(void) {
     uint32_t nextFrame = 0,nextReport = COMClock() + 5000;
     int r = INT_STOP_NONE,idleSlices = 0;
     uint32_t idleTime = 0;
+    uint64_t runMicros = 0,screenMicros = 0,ioMicros = 0;                           // Where the time goes (the 5 s log)
     while (r == INT_STOP_NONE && COMAppRunning()) {
         CTLUpdate();
         if (CTLResetWanted()) { LOG("Reset");return INT_STOP_NONE; }
@@ -92,7 +93,9 @@ static int _Run(void) {
         }
         INTCheckTimer();
         uint32_t polls = intMousePolls,writes = bbScreenWrites;
+        uint64_t t0 = COMClockMicroseconds();
         r = INTRun(5000);
+        runMicros += COMClockMicroseconds() - t0;
         //
         //      Idle : the image polls the mouse in its controllers' loops. A slice that
         //      polled it, drew nothing on the screen and left no input unread is idle ;
@@ -109,9 +112,12 @@ static int _Run(void) {
         uint32_t now = COMClock();
         if (now >= nextFrame) {
             nextFrame = now + 16;
+            uint64_t t1 = COMClockMicroseconds();
             COMUpdate();
             INPUpdate();
+            uint64_t t2 = COMClockMicroseconds();
             SCRUpdate();
+            screenMicros += COMClockMicroseconds() - t2;ioMicros += t2 - t1;
             if (!SCRIPTUpdate()) {
                 #ifdef RUNTIME
                 SYSExit(0);
@@ -122,7 +128,11 @@ static int _Run(void) {
             nextReport = now + 5000;
             LOG("%u bytecodes, %u words used, %u objects, %u collections, idle %u%%",(unsigned)INTCycles(),
                 (unsigned)omMemoryUsed,(unsigned)omObjectCount,(unsigned)INTCollections(),(unsigned)(idleTime / 50));
-            idleTime = 0;
+            LOG("  ms : run %u (collect %u), screen %u, io %u, idle %u ; %u contexts reused",(unsigned)((runMicros - intCollectMicros) / 1000),
+                (unsigned)(intCollectMicros / 1000),(unsigned)(screenMicros / 1000),(unsigned)(ioMicros / 1000),(unsigned)idleTime,
+                (unsigned)intContextsReused);
+            intContextsReused = 0;
+            idleTime = 0;runMicros = screenMicros = ioMicros = 0;intCollectMicros = 0;
         }
     }
     LOG("Stopped (%d) after %u bytecodes",r,(unsigned)INTCycles());

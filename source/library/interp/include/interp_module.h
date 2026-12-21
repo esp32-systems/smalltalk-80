@@ -27,7 +27,9 @@ int INTDebugProcesses(char *buffer,int size);                                   
 const char *INTStartImage(const char *defaultName);
 void INTSetStartImage(const char *name);                                            // Start from this one next time
 bool INTSnapshot(const char *name);
-bool INTRequestSave(const char *prefix);                                            // Ask the image to save itself                                                 // Save the image now                                 // The last snapshot, or the default                                             // Where snapshots are written
+bool INTRequestSave(const char *prefix);
+extern uint64_t intCollectMicros;
+extern uint32_t intContextsReused;                                                  // Sends that reused a context                                                   // Time spent collecting                                            // Ask the image to save itself                                                 // Save the image now                                 // The last snapshot, or the default                                             // Where snapshots are written
 int INTActivePriority(void);                                                        // The active process's priority                                                     // The image shows local time                                                     // Millisecond clock
 int INTInputWordsWaiting(void);
 uint32_t INTTimerDue(void);                                                         // ms until the timer is due

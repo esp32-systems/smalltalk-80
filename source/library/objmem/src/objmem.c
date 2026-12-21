@@ -386,3 +386,13 @@ bool OMSaveImage(char *fileName) {
     if (FSRename(temporary,fileName) < 0) { LOG("Can't rename %s",temporary);return false; }
     return true;
 }
+
+/**
+ * @brief      Mark every instance of a class exposed (the contexts an image is loaded
+ *             with : something in it may refer to any of them).
+ */
+void OMExposeAll(OOP classOop) {
+    for (uint32_t i = 1;i < omTableEntries;i++) {
+        if (!(omFlags[i] & OM_FLAG_FREE) && omMemory[omLocation[i] + 1] == classOop) omFlags[i] |= OM_FLAG_EXPOSED;
+    }
+}

@@ -280,6 +280,7 @@ bool INTSnapshot(const char *name) {
     _Close();
     INTCollectGarbage();
     storeContextRegisters();
+    exposeContext(activeContext);
     OMStorePointer(activeProcess(),SUSPENDED_CONTEXT_INDEX,activeContext);
     bool ok = OMSaveImage(fileName);
     LOG("Snapshot to %s : %s",fileName,ok ? "written" : "failed");
