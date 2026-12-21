@@ -112,14 +112,15 @@ button numbering were all read from the image. **Stage 1 complete.**
       keyboard and mouse and lists the storage, on both the PC and the board.
       PC: screen checked with `-shot`. Board (2026-12-21): uploaded; its log
       shows the SD card listed and the USB keyboard, mouse and gamepad
-      mounted, with mouse movement reported. The HDMI picture has not been
-      seen by me (only the log).
+      mounted, with mouse movement reported. The HDMI picture and the mouse
+      confirmed working by eye (2026-12-21).
 - [x] Command line on the PC: `-image <file>`, `-storage <dir>`, `-trace`,
       `-headless`, and `-shot <file> <ms>` (save the screen as a PPM, then
       stop: for tests). No `-scale`: the PC window is resizable and scales.
 
 **Check:** `make emulator` and `make upload` both build; the same test
 picture and the same input echo appear on the PC and on HDMI.
+**Passed (2026-12-21). Stage 2 complete.**
 
 ## Stage 3: object memory and image loader
 
