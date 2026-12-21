@@ -19,3 +19,5 @@
 #include "sound_module.h"                                                           // Sound output
 #include "storage_module.h"                                                         // Files : SD card or USB key
 #include "objmem_module.h"                                                          // Smalltalk object memory
+#include "interp_module.h"                                                          // Smalltalk interpreter
+#include "bitblt_module.h"                                                          // BitBlt

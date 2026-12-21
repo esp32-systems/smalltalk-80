@@ -231,7 +231,7 @@ def main():
             if not im.is_metaclass(c):
                 spec = im.field(c, 2) >> 1
                 print("%04X %-28s %s%s%s fixed=%d" % (c, im.class_name(c), "P" if spec & 0x4000 else "-",
-                      "W" if spec & 0x2000 else "-", "I" if spec & 0x1000 else "-", (spec >> 1) & 0x7FF))
+                      "W" if spec & 0x2000 else "-", "I" if spec & 0x1000 else "-", spec & 0x7FF))
     elif cmd == "methods":
         for sel, m in sorted(im.methods(im.find_class(a[0]))):
             print("%04X %s" % (m, sel))

@@ -149,27 +149,37 @@ card.
 
 ## Stage 4: the interpreter
 
-- [ ] Fetch and dispatch of all the bytecodes: stack, push and store, jump,
+- [x] Fetch and dispatch of all the bytecodes: stack, push and store, jump,
       send (including the special selectors), return.
-- [ ] Contexts: method and block contexts, the active context and its
+- [x] Contexts: method and block contexts, the active context and its
       cached registers (IP, SP, method, receiver, home).
-- [ ] Message lookup through the class hierarchy, `doesNotUnderstand:`, and
+- [x] Message lookup through the class hierarchy, `doesNotUnderstand:`, and
       a method cache.
-- [ ] Primitives, in groups: SmallInteger arithmetic; Float; LargeInteger
+- [x] Primitives, in groups: SmallInteger arithmetic; Float; LargeInteger
       (only if the image calls them; otherwise its Smalltalk fallback code
       runs); subscript and stream; storage management (`new`, `become:`,
       `instVarAt:`, `asOop`, `someInstance`/`nextInstance`); control
       (`perform:`, `value`, `blockCopy:`); processes and semaphores (signal,
       wait, resume, suspend, the asynchronous signals); system
       (`==`, `class`, `quit`, `snapshot`).
-- [ ] Process switching and the pending-semaphore queue, checked between
+- [x] Process switching and the pending-semaphore queue, checked between
       bytecodes.
-- [ ] Trace output: bytecode, receiver class, selector, depth (`-trace`), in
+- [x] Trace output: bytecode, receiver class, selector, depth (`-trace`), in
       the same form as the Xerox trace files where those exist.
 
 **Check:** the first N bytecodes, with their sends and results, match the
 Xerox trace files (`scripts/tracecmp.py`). Without them: the image runs
 its start-up, and a headless run evaluates simple expressions.
+**Passed (2026-12-21):** `-trace 1982` matches all 615 lines of trace 3
+(sends, primitives, returns, indentation), and `-trace2 499` all 609 lines
+of trace 2 with every bytecode number. (Compared with `diff`; no
+`tracecmp.py` was needed.) Untraced, the image runs 147,592 bytecodes and
+stops when the object table is full: stage 5. Not implemented, by choice:
+LargeInteger primitives 21-37 and the optional 103-105 (the image's own
+code runs instead), snapshot 97 (stage 8), BitBlt 96 (does nothing until
+stage 6). Found on the way: the Xerox VM's `@` primitive fails unless both
+values are 0-8191 (the book's code tests the OOPs); copied, and commented,
+so the traces match. **Stage 4 complete.**
 
 ## Stage 5: memory management
 

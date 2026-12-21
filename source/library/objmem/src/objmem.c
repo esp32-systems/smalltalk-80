@@ -219,3 +219,85 @@ char *OMSymbolText(OOP p,char *buffer,int size) {
     buffer[n] = '\0';
     return buffer;
 }
+
+// *******************************************************************************************
+//
+//                                      Allocation
+//
+// *******************************************************************************************
+
+static uint32_t freeHint = 1;                                                       // Where to look for a free entry
+
+/**
+ * @brief      Make a new object : the next free object table entry, and its words at the
+ *             end of object space. (Garbage collection : stage 5.)
+ *
+ * @param[in]  classOop    Its class
+ * @param[in]  fieldWords  Its length in words, without the header
+ * @param[in]  flags       OM_FLAG_POINTERS and/or OM_FLAG_ODD
+ *
+ * @return     The OOP, or 0 if there is no room.
+ */
+OOP OMAllocate(OOP classOop,uint32_t fieldWords,uint8_t flags) {
+    if (fieldWords + 2 > 0xFFFF) return 0;                                          // The size word is 16 bits.
+    if (omMemoryUsed + fieldWords + 2 > omMemorySize) return 0;
+    uint32_t i = freeHint;
+    while (i < omTableEntries && !(omFlags[i] & OM_FLAG_FREE)) i++;
+    if (i >= omTableEntries) {                                                      // None free : grow the table.
+        if (omTableEntries >= OM_MAX_OBJECTS) {
+            for (i = 1;i < omTableEntries && !(omFlags[i] & OM_FLAG_FREE);i++) {}
+            if (i >= omTableEntries) return 0;
+        } else {
+            i = omTableEntries++;
+        }
+    }
+    freeHint = i + 1;
+    omFlags[i] = flags;
+    omCounts[i] = 1;
+    omLocation[i] = omMemoryUsed;
+    uint16_t *o = omMemory + omMemoryUsed;
+    omMemoryUsed += fieldWords + 2;
+    o[0] = fieldWords + 2;o[1] = classOop;
+    uint16_t fill = (flags & OM_FLAG_POINTERS) ? OOP_NIL : 0;
+    for (uint32_t w = 0;w < fieldWords;w++) o[2 + w] = fill;
+    return (OOP)(i * 2);
+}
+
+/**
+ * @brief      Free an object table entry (the collector, and failed allocations).
+ */
+void OMFree(OOP p) {
+    omFlags[p >> 1] = OM_FLAG_FREE;
+    omLocation[p >> 1] = 0;omCounts[p >> 1] = 0;
+    if ((uint32_t)(p >> 1) < freeHint) freeHint = p >> 1;
+}
+
+/**
+ * @brief      The first instance of a class after p (in OOP order), for someInstance (p = 0)
+ *             and nextInstance.
+ *
+ * @return     The instance, or OOP_NIL if there are no more.
+ */
+OOP OMInstanceAfter(OOP p,OOP classOop) {
+    for (uint32_t i = (p >> 1) + 1;i < omTableEntries;i++) {
+        if (!(omFlags[i] & OM_FLAG_FREE) && omMemory[omLocation[i] + 1] == classOop) return (OOP)(i * 2);
+    }
+    return OOP_NIL;
+}
+
+/**
+ * @brief      become: : the two objects exchange their object table entries, so every
+ *             reference to one is now a reference to the other.
+ */
+void OMSwapPointers(OOP a,OOP b) {
+    uint32_t l = omLocation[a >> 1];omLocation[a >> 1] = omLocation[b >> 1];omLocation[b >> 1] = l;
+    uint8_t f = omFlags[a >> 1];omFlags[a >> 1] = omFlags[b >> 1];omFlags[b >> 1] = f;
+    uint8_t c = omCounts[a >> 1];omCounts[a >> 1] = omCounts[b >> 1];omCounts[b >> 1] = c;
+}
+
+/**
+ * @brief      Is p a SmallInteger, or the OOP of an object in use ?
+ */
+bool OMIsValid(OOP p) {
+    return _IsValid(p);
+}

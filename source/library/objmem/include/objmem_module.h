@@ -98,3 +98,8 @@ int OMCheck(bool verbose);                                                      
 uint32_t OMCountObjects(void);                                                      // Objects in use
 uint32_t OMChecksum(void);                                                          // Checksum of the objects, as stimage.py's
 char *OMSymbolText(OOP p,char *buffer,int size);                                    // A Symbol's (or String's) text, or NULL
+OOP OMAllocate(OOP classOop,uint32_t fieldWords,uint8_t flags);                      // New object (nil or 0 filled) : 0 if no room
+void OMFree(OOP p);                                                                 // Free its object table entry
+OOP OMInstanceAfter(OOP p,OOP classOop);                                            // Next instance after p (0 : first), or nil
+void OMSwapPointers(OOP a,OOP b);                                                   // become:
+bool OMIsValid(OOP p);                                                              // SmallInteger or an object in use

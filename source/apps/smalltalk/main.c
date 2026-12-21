@@ -18,7 +18,8 @@
 #define ST_Y        ((DSP_HEIGHT - ST_HEIGHT) / 2)
 
 static char *imageName = "VirtualImage";                                            // -image <file>
-static int traceCount = 0;                                                          // -trace <n>
+static int traceCount = 0;                                                          // -trace <n> or -trace2 <n>
+static bool traceBytecodes = false;
 
 /**
  * @brief      Read the application's options (help.txt). None on the board.
@@ -28,6 +29,7 @@ static void _Options(void) {
         char *a = COMArgument(i),*next = (i + 1 < COMArgumentCount()) ? COMArgument(i + 1) : NULL;
         if (strcmp(a,"-image") == 0 && next != NULL) { imageName = next;i++; }
         if (strcmp(a,"-trace") == 0 && next != NULL) { traceCount = atoi(next);i++; }
+        if (strcmp(a,"-trace2") == 0 && next != NULL) { traceCount = atoi(next);traceBytecodes = true;i++; }
     }
 }
 
@@ -81,6 +83,31 @@ int MAINPROGRAM(void) {
             (unsigned)omMemoryUsed,errors,(unsigned)OMChecksum());
         LOG("Load %u ms, check %u ms, checksum %u ms",(unsigned)(loaded - start),(unsigned)(checked - loaded),
             (unsigned)(COMClock() - checked));
+        INTInitialise();                                                            // Stage 4 : run it
+        if (traceCount > 0) {                                                       // -trace n : n bytecodes, traced, then stop
+            INTSetTrace(traceCount,traceBytecodes);
+            int r = INTRun(traceCount);
+            LOG("Stopped after %u bytecodes (%d)",(unsigned)INTCycles(),r);
+            #ifdef RUNTIME
+            SYSExit(r);
+            #endif
+        }
+        uint32_t started = COMClock();                                              // Run, in slices, until it stops
+        int r = INT_STOP_NONE;
+        while (r == INT_STOP_NONE && COMAppRunning()) {
+            INTCheckTimer();
+            r = INTRun(20000);
+            COMUpdate();
+            static uint32_t nextReport = 0;
+            if (COMClock() >= nextReport) {                                         // Progress, every 5 seconds
+                nextReport = COMClock() + 5000;
+                LOG("%u bytecodes, %u words used, %u objects",(unsigned)INTCycles(),(unsigned)omMemoryUsed,
+                    (unsigned)OMCountObjects());
+            }
+        }
+        uint32_t ms = COMClock() - started;
+        LOG("Stopped (%d) after %u bytecodes, %u ms : %u words used, %u objects",r,(unsigned)INTCycles(),(unsigned)ms,
+            (unsigned)omMemoryUsed,(unsigned)OMCountObjects());
     }
 
     int32_t lastX = -1,lastY = -1,lastButtons = -1;

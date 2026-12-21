@@ -1,2 +1,3 @@
   -image <file>    the virtual image to run (default VirtualImage), on the storage
-  -trace <n>       trace the first n bytecodes, sends and returns, as Xerox's trace files
+  -trace <n>       run n bytecodes, tracing sends, primitives and returns as Xerox's trace 3
+  -trace2 <n>      the same, with each bytecode's number too (as trace 2)
