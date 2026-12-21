@@ -302,10 +302,12 @@ copied with `control.py put`, loads and runs, as `lastimage` names it.
       started and drew its screen (seen by `control.py shot`, and confirmed
       on the HDMI screen); about 1.4 million bytecodes in 5 seconds while
       66% idle (a first figure, not a benchmark).
-- [ ] Measure with the image's own benchmarks (the "Bits of History"
+- [x] Measure with the image's own benchmarks (the "Bits of History"
       macro and micro benchmarks, if they are in the image) on both builds;
       compare with the published figures for the Dorado and the other 1983
       machines.
+      Done (2026-12-21): documents/benchmark.md. The board is 2.7× a Dorado
+      on the macro tests (geometric mean), the PC 79×.
 - [ ] Speed-ups as the measurements show the need: the method cache size;
       the object table in on-chip SRAM; the display copy moved to the second
       core; a faster dispatch (computed goto, where the compiler allows it).
