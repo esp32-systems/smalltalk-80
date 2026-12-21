@@ -290,9 +290,9 @@ waits for `VirtualImage` on its SD card. **Stage 7 complete.**
 reload, and the change is there; the saved image also loads in the other
 build.
 
-**Passed on the PC (2026-12-21)**, as the items say. Still to do when the
-board is available again: load the PC's snapshot on the board (the same
-format and code, so it is expected to work).
+**Passed on the PC (2026-12-21)**, as the items say. On the board (2026-12-21):
+the PC's snapshot.im (with HostFiles and a snapshot in its Transcript),
+copied with `control.py put`, loads and runs, as `lastimage` names it.
 
 ## Stage 9: the board, and speed
 
@@ -327,8 +327,7 @@ results as the PC.
       Passed (2026-12-21, runtime): `control.py pause`, `context` (the
       context chain, each with its method, IP, SP and receiver, the first
       with its stack), `processes`, `step [n]`, `resume`
-      (library/interp/src/debug.c). The same commands are in the board's
-      control; untried there until the board is back.
+      (library/interp/src/debug.c). On the board too (2026-12-21).
 - [x] A system menu (as the C65's disk menu): choose an image, reset,
       snapshot.
       Passed (2026-12-21, PC): Print Screen opens it, drawn in the image's
