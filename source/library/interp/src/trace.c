@@ -48,7 +48,7 @@ static int depth(void) {
 /**
  * @brief      Describe an object as the traces do.
  */
-static void describe(OOP p,char *buffer,int size) {
+void describe(OOP p,char *buffer,int size) {
     if (OMIsInteger(p)) { snprintf(buffer,size,"%d",OMIntegerValue(p));return; }
     if (p == OOP_NIL) { snprintf(buffer,size,"nil");return; }
     if (p == OOP_FALSE) { snprintf(buffer,size,"false");return; }

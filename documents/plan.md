@@ -296,8 +296,12 @@ format and code, so it is expected to work).
 
 ## Stage 9: the board, and speed
 
-- [ ] Run the application on the ESP32-P4-PC with the image on the SD card.
+- [x] Run the application on the ESP32-P4-PC with the image on the SD card.
       The interpreter on one core; USB on the other, as in `c65-emulator`.
+      Passed (2026-12-21): installed with `control.py install`, the image
+      started and drew its screen (seen by `control.py shot`, and confirmed
+      on the HDMI screen); about 1.4 million bytecodes in 5 seconds while
+      66% idle (a first figure, not a benchmark).
 - [ ] Measure with the image's own benchmarks (the "Bits of History"
       macro and micro benchmarks, if they are in the image) on both builds;
       compare with the published figures for the Dorado and the other 1983
@@ -318,8 +322,13 @@ results as the PC.
       `reset`, and `install` (the image and sources, then reload) on the
       runtime (`-control`) and the board; the board's first screenshot
       showed the image running.
-- [ ] A VM debugger: stop, show the active context, the stack, the
+- [x] A VM debugger: stop, show the active context, the stack, the
       process list; step a bytecode.
+      Passed (2026-12-21, runtime): `control.py pause`, `context` (the
+      context chain, each with its method, IP, SP and receiver, the first
+      with its stack), `processes`, `step [n]`, `resume`
+      (library/interp/src/debug.c). The same commands are in the board's
+      control; untried there until the board is back.
 - [ ] A system menu (as the C65's disk menu): choose an image, reset,
       snapshot.
 - [ ] A larger Smalltalk screen (`DisplayScreen displayExtent:`), e.g.
@@ -343,11 +352,12 @@ results as the PC.
 ## Open questions
 
 - On HDMI: 1:1 centred, or ×1.5 to fill the height? (hardware.md, Display)
-- Mouse with fewer than three buttons: Alt + left as blue is proposed.
-- Files (stage 8): new file classes and primitives of our own (proposed),
-  or emulate the Alto disk? (primitives.md, Files)
-
 Settled:
+
+- Mouse (stage 7): left red, right yellow, middle blue; Alt + left is
+  blue too (hardware.md, Mouse).
+- Files (stage 8): classes and primitives of our own, `HostFiles.st` on
+  primitives 150-159 (primitives.md, Files).
 
 - The screen (2026-12-21): 640 × 480 first; enlarge it later, once the
   original size works (an item in stage 10).

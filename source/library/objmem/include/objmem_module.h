@@ -35,6 +35,7 @@ typedef uint16_t OOP;                                                           
 #define OOP_FALSE                       (0x0004)
 #define OOP_TRUE                        (0x0006)
 #define OOP_SCHEDULER_ASSOCIATION       (0x0008)
+#define OOP_CLASS_METACLASS             (0x003C)
 #define OOP_CLASS_SMALLINTEGER          (0x000C)
 #define OOP_CLASS_STRING                (0x000E)
 #define OOP_CLASS_ARRAY                 (0x0010)

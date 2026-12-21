@@ -22,6 +22,8 @@ uint32_t INTSecondsSince1901(void);                                             
 uint32_t INTMilliseconds(void);
 void INTSetLocalTimeZone(void);
 void INTSetImageName(const char *name);
+int INTDebugContexts(char *buffer,int size);                                        // Debugger : the context chain
+int INTDebugProcesses(char *buffer,int size);                                       // Debugger : the processes
 const char *INTStartImage(const char *defaultName);                                 // The last snapshot, or the default                                             // Where snapshots are written
 int INTActivePriority(void);                                                        // The active process's priority                                                     // The image shows local time                                                     // Millisecond clock
 int INTInputWordsWaiting(void);

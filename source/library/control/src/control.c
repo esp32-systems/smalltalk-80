@@ -32,6 +32,9 @@
 //      TYPE <text>                 Type it (up to 255 characters ; wait until STATUS says done)
 //      RESET                       Load the image again and start it
 //      PAUSE, RESUME               Stop and start the interpreter
+//      STEP <n>                    Run n bytecodes (paused : the debugger)
+//      CONTEXT                     OK <text> : the active context chain, the first with its stack
+//      PROCESSES                   OK <text> : the active process, then those ready to run
 //      SHOT <file>                 The display, as a PPM file (1280 x 720) on the storage
 //
 
@@ -252,6 +255,24 @@ static void _Type(void) {
     _Reply("OK");
 }
 
+//
+//      The debugger : step, and the views (as hex text).
+//
+static void _Step(void) {
+    uint32_t n = 1;
+    if (argumentCount > 1 && !_Number(1,&n)) { _Error("count",0);return; }
+    if (!imageRunning) { _Error("no image",0);return; }
+    int r = INTRun(n);
+    _Reply("OK");_AddText(" %X",INTCycles());_AddText(" %X",r);
+}
+
+static void _Text(int (*view)(char *,int)) {
+    static char text[MAX_DATA];
+    if (!imageRunning) { _Error("no image",0);return; }
+    int n = view(text,sizeof(text));
+    _Reply("OK ");_AddHex((const uint8_t *)text,n);
+}
+
 // *******************************************************************************************
 //
 //                                      Commands
@@ -288,6 +309,9 @@ static void _Execute(void) {
     else if (strcmp(word,"SHOT") == 0) _Shot();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"RESET") == 0) { resetWanted = true;_Reply("OK"); }
+    else if (strcmp(word,"STEP") == 0) _Step();
+    else if (strcmp(word,"CONTEXT") == 0) _Text(INTDebugContexts);
+    else if (strcmp(word,"PROCESSES") == 0) _Text(INTDebugProcesses);
     else if (strcmp(word,"PAUSE") == 0) { paused = true;_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { paused = false;_Reply("OK"); }
     else _Error("unknown command",0);

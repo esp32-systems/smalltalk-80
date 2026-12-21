@@ -248,7 +248,12 @@ def Main():
   shot [local]                  the display, as a PPM file (default shot.ppm)
   status                        paused, typing, image running
   reset                         load the image again and start it
-  pause / resume                stop and start the interpreter""")
+  pause / resume                stop and start the interpreter
+
+  context                       the debugger : the active context chain, with the stack
+  processes                     the active process, and those ready to run
+  step [n]                      run n bytecodes (default 1) then show the context ;
+                                pause first""")
     parser.add_argument("--port",help = "the board's port (default {0}), or tcp:host:port".format(DEFAULT_PORT))
     parser.add_argument("-r","--runtime",action = "store_true",help = "the runtime, at " + RUNTIME_PORT)
     parser.add_argument("-v","--verbose",action = "store_true",help = "show the commands sent")
@@ -332,6 +337,16 @@ def Run(link,words):
         s = Status(link)
         print("image {0}, {1}{2}".format("running" if s["running"] else "not running",
                                         "paused" if s["paused"] else "not paused",", typing" if s["typing"] else ""))
+    elif command == "context":
+        print(bytes.fromhex(link.Command("CONTEXT")).decode("latin-1"),end = "")
+    elif command == "processes":
+        print(bytes.fromhex(link.Command("PROCESSES")).decode("latin-1"),end = "")
+    elif command == "step":
+        Need(words,0,1,"step [n]")
+        if not Status(link)["paused"]:
+            raise ControlError("pause first")
+        link.Command("STEP","{0:X}".format(int(words[0]) if words else 1))
+        print(bytes.fromhex(link.Command("CONTEXT")).decode("latin-1"),end = "")
     elif command == "reset":
         link.Command("RESET")
     elif command == "pause":
