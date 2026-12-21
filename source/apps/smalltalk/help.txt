@@ -1,0 +1,2 @@
+  -image <file>    the virtual image to run (default VirtualImage), on the storage
+  -trace <n>       trace the first n bytecodes, sends and returns, as Xerox's trace files
