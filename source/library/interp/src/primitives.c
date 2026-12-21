@@ -550,6 +550,16 @@ static int inputHead = 0,inputTail = 0;
 /**
  * @brief      Queue an input word (primitives.md), and signal the input semaphore.
  */
+/**
+ * @brief      Forget everything the primitives hold (a new image is starting).
+ */
+void resetPrimitives(void) {
+    intDisplayOop = intCursorOop = intInputSemaphore = 0;
+    intSampleInterval = 0;intCursorLinked = true;
+    lowSpaceSemaphore = timerSemaphore = 0;
+    inputHead = inputTail = 0;
+}
+
 int INTInputWordsWaiting(void) {
     return (inputTail - inputHead + INPUT_QUEUE) % INPUT_QUEUE;
 }

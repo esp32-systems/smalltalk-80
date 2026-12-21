@@ -21,5 +21,6 @@
 #include "objmem_module.h"                                                          // Smalltalk object memory
 #include "interp_module.h"                                                          // Smalltalk interpreter
 #include "bitblt_module.h"                                                          // BitBlt
+#include "control_module.h"                                                        // Control from the PC (control.py)
 #include "input_module.h"                                                          // Mouse and keyboard as input words
 #include "screen_module.h"                                                          // Showing the Smalltalk screen

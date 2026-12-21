@@ -295,9 +295,13 @@ results as the PC.
 
 ## Stage 10: tools and finishing
 
-- [ ] `control.py` (from `c65-emulator`): files on the SD card, type into
+- [x] `control.py` (from `c65-emulator`): files on the SD card, type into
       the image, screenshot, reset, through the USB-C port or the PC's TCP
       port.
+      Passed (2026-12-21): `ls`, `get`, `put`, `type`, `shot`, `status`,
+      `reset`, and `install` (the image and sources, then reload) on the
+      runtime (`-control`) and the board; the board's first screenshot
+      showed the image running.
 - [ ] A VM debugger: stop, show the active context, the stack, the
       process list; step a bytecode.
 - [ ] A system menu (as the C65's disk menu): choose an image, reset,

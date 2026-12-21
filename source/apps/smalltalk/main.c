@@ -72,6 +72,9 @@ static int _Run(void) {
     int r = INT_STOP_NONE,idleSlices = 0;
     uint32_t idleTime = 0;
     while (r == INT_STOP_NONE && COMAppRunning()) {
+        CTLUpdate();
+        if (CTLResetWanted()) { LOG("Reset");return INT_STOP_NONE; }
+        if (CTLIsPaused()) { COMUpdate();COMWait(10);continue; }
         INTCheckTimer();
         uint32_t polls = intMousePolls,writes = bbScreenWrites;
         r = INTRun(5000);
@@ -122,36 +125,43 @@ int MAINPROGRAM(void) {
     STGInitialise();
     HIDInitialise();
     LOG("Smalltalk-80 : %s, free %u bytes",COMPlatformName(),(unsigned)COMGetFreeSystemMemory());
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x404040);
-    DSPFlush(0,DSP_HEIGHT);
-    if (!_LoadImage()) {
-        LOG("Can't run %s",imageName);
-        DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0xA00000);                            // Red : no image (the log says why)
+    while (COMAppRunning()) {
+        DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x404040);                            // Grey : loading
         DSPFlush(0,DSP_HEIGHT);
-        _ListStorage();
-    } else {
-        INTInitialise();
-        if (bbTests > 0) {                                                          // -bbtest n : BitBlt cases, then stop
-            BBTest(bbTests);
-            #ifdef RUNTIME
-            SYSExit(0);
-            #endif
-        } else if (traceCount > 0) {                                                       // -trace n : n bytecodes, traced, then stop
-            INTSetTrace(traceCount,traceBytecodes);
-            int r = INTRun(traceCount);
-            LOG("Stopped after %u bytecodes (%d)",(unsigned)INTCycles(),r);
-            #ifdef RUNTIME
-            SYSExit(r);
-            #endif
+        SCRRedrawAll();
+        CTLSetImageRunning(false);
+        if (!_LoadImage()) {
+            LOG("Can't run %s",imageName);
+            DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0xA00000);                        // Red : no image (the log says why)
+            DSPFlush(0,DSP_HEIGHT);
+            _ListStorage();
         } else {
-            INTSetLocalTimeZone();
-            if (scriptName != NULL) SCRIPTOpen(scriptName);
-            _Run();
+            INTInitialise();
+            if (bbTests > 0) {                                                      // -bbtest n : BitBlt cases, then stop
+                BBTest(bbTests);
+                #ifdef RUNTIME
+                SYSExit(0);
+                #endif
+            } else if (traceCount > 0) {                                            // -trace n : n bytecodes, traced, then stop
+                INTSetTrace(traceCount,traceBytecodes);
+                int r = INTRun(traceCount);
+                LOG("Stopped after %u bytecodes (%d)",(unsigned)INTCycles(),r);
+                #ifdef RUNTIME
+                SYSExit(r);
+                #endif
+            } else {
+                INTSetLocalTimeZone();
+                if (scriptName != NULL) { SCRIPTOpen(scriptName);scriptName = NULL; }
+                CTLSetImageRunning(true);
+                if (_Run() == INT_STOP_NONE) continue;                              // RESET : load it again
+                CTLSetImageRunning(false);
+            }
         }
-    }
-    while (COMAppRunning()) {                                                       // Stopped : wait (the board), or end
-        COMUpdate();
-        COMWait(10);
+        while (COMAppRunning() && !CTLResetWanted()) {                              // No image, or it stopped :
+            CTLUpdate();                                                            // files can still be sent,
+            COMUpdate();                                                            // then RESET tries again.
+            COMWait(10);
+        }
     }
     return 0;
 }

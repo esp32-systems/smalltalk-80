@@ -235,3 +235,7 @@ void INPType(const char *text) {
         _Queue(c);
     }
 }
+
+bool INPIsTyping(void) {
+    return typedHead != typedTail;
+}

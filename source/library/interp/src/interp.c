@@ -645,7 +645,10 @@ static inline bool needCollection(void) {
 /**
  * @brief      Start from the image as it was saved : the active process's context.
  */
+void resetPrimitives(void);
+
 void INTInitialise(void) {
+    resetPrimitives();
     flushMethodCache();
     newProcessWaiting = false;semaphoreIndex = 0;
     stopReason = INT_STOP_NONE;cycleCount = 0;

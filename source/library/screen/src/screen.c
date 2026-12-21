@@ -25,6 +25,7 @@ static bool redrawAll = true;
 
 void SCRRedrawAll(void) {
     redrawAll = true;
+    shownDisplay = 0;                                                               // (Clear round it too)
 }
 
 void SCRScreenPosition(int *x,int *y,int *w,int *h) {
