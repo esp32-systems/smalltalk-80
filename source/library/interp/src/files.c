@@ -1,0 +1,303 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      files.c
+//      Purpose :   Files on the host's storage (primitives 150-159, our own : primitives.md,
+//                  Files) and the snapshot (97).
+//      Date :      21st December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+//      The image has no file system of its own (its only one drives an Alto disk), so
+//      source/smalltalk/HostFiles.st adds HostFile, HostFilePage and HostFileDirectory,
+//      subclasses of the image's File, FilePage and FileDirectory, on these primitives.
+//      A file is a host file, by name, in the storage's top directory ; it is read and
+//      written in 512 byte pages, page n at byte (n - 1) * 512.
+//
+//      150 HostFileDirectory>>primNameAt: n             the n'th file's name, or nil
+//      151 HostFile>>primSize: name                     its size in bytes, or nil
+//      152 HostFile>>primRead: name page: n into: bytes     bytes read (0-512)
+//      153 HostFile>>primWrite: name page: n from: bytes size: count
+//      154 HostFile>>primTruncate: name size: bytes
+//      155 HostFileDirectory>>primCreate: name          a new empty file (replacing any)
+//      156 HostFileDirectory>>primDelete: name
+//      157 HostFileDirectory>>primRename: old to: new
+//      158 String class>>fromHostFile: name             the whole file as a String, LF as CR (bootstrap)
+//      159 HostFile>>primSnapshotName: name             the snapshot is written to this file
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#include <string.h>
+#include "interp_local.h"
+
+#define PAGE_SIZE   (512)
+#define LAST_IMAGE  "lastimage"                                                    // The last snapshot's name
+
+OOP positive32BitIntegerFor(uint32_t value);
+
+static char imageFile[FS_MAXFILENAMESIZE + 1] = "VirtualImage";                    // Where snapshots go
+static char cachedName[FS_MAXFILENAMESIZE + 1] = "";                               // The file left open
+static int32_t cachedHandle = -1;
+
+/**
+ * @brief      The image file : where a snapshot is written, unless the image names another.
+ */
+void INTSetImageName(const char *name) {
+    strncpy(imageFile,name,FS_MAXFILENAMESIZE);
+    imageFile[FS_MAXFILENAMESIZE] = '\0';
+}
+
+// *******************************************************************************************
+//
+//                                         Helpers
+//
+// *******************************************************************************************
+
+/**
+ * @brief      A String or Symbol as a file name : false if it is not one, or too long.
+ */
+static bool _Name(OOP s,char *name) {
+    if (OMIsInteger(s) || (OMClassOf(s) != OOP_CLASS_STRING && OMClassOf(s) != OOP_CLASS_SYMBOL)) return false;
+    int n = OMByteLength(s);
+    if (n < 1 || n > FS_MAXFILENAMESIZE - 5) return false;
+    for (int i = 0;i < n;i++) {
+        name[i] = OMFetchByte(s,i);
+        if (name[i] == '\0' || name[i] == '/' || name[i] == '\\') return false;    // The top directory only
+    }
+    name[n] = '\0';
+    return true;
+}
+
+static bool _Unsigned(OOP p,uint32_t *v) {                                         // SmallInteger or LargePositiveInteger
+    if (OMIsInteger(p)) { *v = OMIntegerValue(p);return OMIntegerValue(p) >= 0; }
+    if (OMClassOf(p) != OOP_CLASS_LARGEPOSITIVEINTEGER || OMByteLength(p) > 4) return false;
+    *v = 0;
+    for (int i = OMByteLength(p) - 1;i >= 0;i--) *v = (*v << 8) | OMFetchByte(p,i);
+    return true;
+}
+
+static bool _IsBytes(OOP p) {
+    return !OMIsInteger(p) && !OMHasPointers(p) && OMClassOf(p) != OOP_CLASS_COMPILEDMETHOD;
+}
+
+static void _Close(void) {
+    if (cachedHandle >= 0) FSClose(cachedHandle);
+    cachedHandle = -1;cachedName[0] = '\0';
+}
+
+/**
+ * @brief      A handle on a file, opened if it is not the one open now.
+ */
+static int32_t _Open(char *name) {
+    if (cachedHandle >= 0 && strcmp(name,cachedName) == 0) return cachedHandle;
+    _Close();
+    int32_t h = FSOpen(name);
+    if (h >= 0) { cachedHandle = h;strcpy(cachedName,name); }
+    return h;
+}
+
+/**
+ * @return     The size of a file in the top directory, or -1 if there is none.
+ */
+static int32_t _Size(char *name) {
+    _Close();                                                                       // (Written data is on the card)
+    int32_t d = FSOpenDirectory("/");
+    if (d < 0) return -1;
+    FSOBJECTINFO info;
+    int32_t size = -1;
+    while (FSReadDirectory(d,&info) >= 0) {
+        if (!info.isDirectory && strcmp(info.name,name) == 0) { size = info.size;break; }
+    }
+    FSCloseDirectory(d);
+    return size;
+}
+
+/**
+ * @brief      Cut a file to its first n bytes : by copying them to a new file.
+ */
+static bool _Truncate(char *name,uint32_t n) {
+    char temporary[FS_MAXFILENAMESIZE + 8];                                         // (Names are shorter : _Name)
+    static uint8_t buffer[PAGE_SIZE];
+    _Close();
+    snprintf(temporary,sizeof(temporary),"%s.cut",name);
+    int32_t from = FSOpen(name);
+    if (from < 0) return false;
+    int32_t e = FSCreate(temporary);
+    int32_t to = (e < 0) ? e : FSOpen(temporary);
+    if (to < 0) { FSClose(from);return false; }
+    bool ok = true;
+    for (uint32_t done = 0;done < n && ok;) {
+        uint32_t count = (n - done < PAGE_SIZE) ? n - done : PAGE_SIZE;
+        int32_t got = FSRead(from,buffer,count);
+        if (got <= 0) break;
+        ok = FSWrite(to,buffer,got) == got;
+        done += got;
+    }
+    FSClose(from);
+    if (FSClose(to) < 0 || !ok) { FSDelete(temporary);return false; }
+    return FSDelete(name) >= 0 && FSRename(temporary,name) >= 0;
+}
+
+// *******************************************************************************************
+//
+//                                       Primitives
+//
+// *******************************************************************************************
+
+/**
+ * @brief      The n'th file in the top directory (files only), from 1.
+ */
+static OOP _NameAt(int n) {
+    _Close();
+    int32_t d = FSOpenDirectory("/");
+    if (d < 0) return OOP_NIL;
+    FSOBJECTINFO info;
+    OOP r = OOP_NIL;
+    while (FSReadDirectory(d,&info) >= 0) {
+        if (info.isDirectory || info.name[0] == '.') continue;
+        if (--n == 0) {
+            int len = strlen(info.name);
+            r = instantiateBytes(OOP_CLASS_STRING,len);
+            for (int i = 0;i < len;i++) OMStoreByte(r,i,info.name[i]);
+            break;
+        }
+    }
+    FSCloseDirectory(d);
+    return r;
+}
+
+static void _ReadPage(void) {                                                       // name page: n into: bytes
+    char name[FS_MAXFILENAMESIZE + 1];
+    OOP bytes = stackValue(0),page = stackValue(1);
+    if (!_Name(stackValue(2),name) || !OMIsInteger(page) || OMIntegerValue(page) < 1 || !_IsBytes(bytes)
+                                                        || OMByteLength(bytes) < PAGE_SIZE) { primitiveFail();return; }
+    int32_t h = _Open(name);
+    if (h < 0 || FSSeek(h,(OMIntegerValue(page) - 1) * PAGE_SIZE) < 0) { primitiveFail();return; }
+    static uint8_t buffer[PAGE_SIZE];
+    int32_t got = FSRead(h,buffer,PAGE_SIZE);
+    if (got < 0) got = 0;                                                           // (End of file)
+    for (int i = 0;i < got;i++) OMStoreByte(bytes,i,buffer[i]);
+    pop(4);push(OMIntegerObject(got));
+}
+
+static void _WritePage(void) {                                                      // name page: n from: bytes size: count
+    char name[FS_MAXFILENAMESIZE + 1];
+    OOP count = stackValue(0),bytes = stackValue(1),page = stackValue(2);
+    if (!_Name(stackValue(3),name) || !OMIsInteger(page) || OMIntegerValue(page) < 1 || !_IsBytes(bytes) ||
+        !OMIsInteger(count) || OMIntegerValue(count) < 0 || OMIntegerValue(count) > PAGE_SIZE ||
+        OMIntegerValue(count) > (int)OMByteLength(bytes)) { primitiveFail();return; }
+    int32_t h = _Open(name);
+    if (h < 0 || FSSeek(h,(OMIntegerValue(page) - 1) * PAGE_SIZE) < 0) { primitiveFail();return; }
+    static uint8_t buffer[PAGE_SIZE];
+    int n = OMIntegerValue(count);
+    for (int i = 0;i < n;i++) buffer[i] = OMFetchByte(bytes,i);
+    if (FSWrite(h,buffer,n) != n) { primitiveFail();return; }
+    pop(4);                                                                         // Answer the receiver
+}
+
+/**
+ * @brief      The whole of a file as a String (for the bootstrap : fileIn without files).
+ */
+static void _WholeFile(void) {
+    char name[FS_MAXFILENAMESIZE + 1];
+    if (!_Name(stackValue(0),name)) { primitiveFail();return; }
+    int32_t size = _Size(name);
+    if (size < 0 || size > 60000) { primitiveFail();return; }
+    OOP s = instantiateBytes(OOP_CLASS_STRING,size);
+    int32_t h = _Open(name);
+    if (h < 0) { primitiveFail();return; }
+    static uint8_t buffer[PAGE_SIZE];
+    for (int32_t done = 0;done < size;) {
+        int32_t got = FSRead(h,buffer,PAGE_SIZE);
+        if (got <= 0) break;
+        for (int i = 0;i < got && done + i < size;i++)                             // (LF to CR : Smalltalk's line end)
+            OMStoreByte(s,done + i,buffer[i] == '\n' ? '\r' : buffer[i]);
+        done += got;
+    }
+    _Close();
+    pop(2);push(s);
+}
+
+/**
+ * @brief      The snapshot (97) : collect, store the active context in its process, and
+ *             write the image. The image written resumes with the receiver as the
+ *             primitive's answer ; the running system gets nil (snapshotAs:thenQuit: tells
+ *             them apart this way).
+ */
+static void _Snapshot(void) {
+    _Close();
+    INTCollectGarbage();
+    storeContextRegisters();
+    OMStorePointer(activeProcess(),SUSPENDED_CONTEXT_INDEX,activeContext);
+    bool ok = OMSaveImage(imageFile);
+    LOG("Snapshot to %s : %s",imageFile,ok ? "written" : "failed");
+    if (ok) {                                                                       // Start from it next time
+        int32_t e = FSCreate(LAST_IMAGE);
+        int32_t h = (e < 0) ? e : FSOpen(LAST_IMAGE);
+        if (h >= 0) { FSWrite(h,imageFile,strlen(imageFile));FSClose(h); }
+    }
+    if (!ok) { primitiveFail();return; }
+    pop(1);push(OOP_NIL);
+}
+
+/**
+ * @brief      Primitives 150-159 and 97.
+ *
+ * @return     false if it is not one of them.
+ */
+bool filePrimitive(int index) {
+    char name[FS_MAXFILENAMESIZE + 1],other[FS_MAXFILENAMESIZE + 1];
+    uint32_t v;
+    switch (index) {
+        case 97: _Snapshot();return true;
+        case 150:
+            if (!OMIsInteger(stackTop()) || OMIntegerValue(stackTop()) < 1) { primitiveFail();return true; }
+            { OOP r = _NameAt(OMIntegerValue(stackTop()));pop(2);push(r); }
+            return true;
+        case 151: {
+            if (!_Name(stackTop(),name)) { primitiveFail();return true; }
+            int32_t size = _Size(name);
+            pop(2);push(size < 0 ? OOP_NIL : positive32BitIntegerFor(size));
+            return true;
+        }
+        case 152: _ReadPage();return true;
+        case 153: _WritePage();return true;
+        case 154:
+            if (!_Name(stackValue(1),name) || !_Unsigned(stackValue(0),&v) || !_Truncate(name,v)) { primitiveFail();return true; }
+            pop(2);return true;
+        case 155:
+            _Close();
+            if (!_Name(stackTop(),name) || FSCreate(name) < 0) { primitiveFail();return true; }
+            pop(1);return true;
+        case 156:
+            _Close();
+            if (!_Name(stackTop(),name) || FSDelete(name) < 0) { primitiveFail();return true; }
+            pop(1);return true;
+        case 157:
+            _Close();
+            if (!_Name(stackValue(1),name) || !_Name(stackValue(0),other) || FSRename(name,other) < 0) { primitiveFail();return true; }
+            pop(2);return true;
+        case 158: _WholeFile();return true;
+        case 159:
+            if (!_Name(stackTop(),name)) { primitiveFail();return true; }
+            INTSetImageName(name);
+            pop(1);return true;
+    }
+    return false;
+}
+
+/**
+ * @brief      The image to start from : the last snapshot's (lastimage), if there is one
+ *             and it is there, else the default.
+ */
+const char *INTStartImage(const char *defaultName) {
+    static char name[FS_MAXFILENAMESIZE + 1];
+    int32_t h = FSOpen(LAST_IMAGE);
+    if (h < 0) return defaultName;
+    int32_t n = FSRead(h,name,FS_MAXFILENAMESIZE);
+    FSClose(h);
+    if (n <= 0) return defaultName;
+    name[n] = '\0';
+    if (_Size(name) < 0) return defaultName;
+    return name;
+}

@@ -6,10 +6,14 @@ APPNAME = smalltalk
 #
 XEROX = /aux/claude/smalltalk-sources/xerox-image
 STORAGE = $(ROOTDIR)runtime/storage
-RUNDEPS = $(STORAGE)/VirtualImage $(STORAGE)/Smalltalk-80.sources
-RUNARGS = -image VirtualImage
+RUNDEPS = $(STORAGE)/VirtualImage $(STORAGE)/Smalltalk-80.sources $(STORAGE)/HostFiles.st
+RUNARGS =
 
 $(STORAGE)/%: $(XEROX)/%
+	mkdir -p $(STORAGE)
+	cp $< $@
+
+$(STORAGE)/HostFiles.st: $(ROOTDIR)smalltalk/HostFiles.st
 	mkdir -p $(STORAGE)
 	cp $< $@
 include $(BUILDENVDIR)board.make

@@ -11,6 +11,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include "stpc.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
@@ -323,4 +324,55 @@ OOP OMGlobalValue(const char *name) {
         if (s != NULL && strcmp(s,name) == 0) return OMFetchPointer(a,1);
     }
     return 0;
+}
+
+/**
+ * @brief      Write the object memory as an image file, in the format OMLoadImage reads
+ *             (image-format.md) : to a temporary file first, which then replaces the old.
+ *             The object space should be compact (a collection first) : it is written
+ *             from word 0 to omMemoryUsed.
+ *
+ * @return     true if it was written.
+ */
+bool OMSaveImage(char *fileName) {
+    char temporary[FS_MAXFILENAMESIZE + 8];
+    if (strlen(fileName) + 4 > FS_MAXFILENAMESIZE) return false;
+    snprintf(temporary,sizeof(temporary),"%s.new",fileName);
+    if (omMemoryUsed > 0xFFFFF) { LOG("Object space too large for 20 bit addresses");return false; }
+    int32_t e = FSCreate(temporary);
+    int32_t h = (e < 0) ? e : FSOpen(temporary);
+    if (h < 0) { LOG("Can't create %s (%d)",temporary,(int)h);return false; }
+    static uint8_t buffer[1024];
+    bool ok = true;
+    uint32_t spaceWords = omMemoryUsed,tableWords = omTableEntries * 2;
+    memset(buffer,0,512);                                                           // The header : two sizes
+    buffer[0] = spaceWords >> 24;buffer[1] = spaceWords >> 16;buffer[2] = spaceWords >> 8;buffer[3] = spaceWords;
+    buffer[4] = tableWords >> 24;buffer[5] = tableWords >> 16;buffer[6] = tableWords >> 8;buffer[7] = tableWords;
+    ok = FSWrite(h,buffer,512) == 512;
+    for (uint32_t i = 0;i < spaceWords && ok;i += 512) {                            // Object space, big-endian
+        uint32_t n = (spaceWords - i < 512) ? spaceWords - i : 512;
+        for (uint32_t j = 0;j < n;j++) { buffer[j * 2] = omMemory[i + j] >> 8;buffer[j * 2 + 1] = omMemory[i + j] & 0xFF; }
+        ok = FSWrite(h,buffer,n * 2) == (int32_t)(n * 2);
+    }
+    uint32_t pad = (512 - (spaceWords * 2) % 512) % 512;                            // To the next 512 bytes
+    memset(buffer,0,512);
+    if (ok && pad > 0) ok = FSWrite(h,buffer,pad) == (int32_t)pad;
+    for (uint32_t i = 0;i < omTableEntries && ok;i += 256) {                        // The object table
+        uint32_t n = (omTableEntries - i < 256) ? omTableEntries - i : 256;
+        for (uint32_t j = 0;j < n;j++) {
+            uint32_t k = i + j;
+            uint8_t *b = buffer + j * 4;
+            if (omFlags[k] & OM_FLAG_FREE) { b[0] = 0;b[1] = OM_FLAG_FREE;b[2] = b[3] = 0;continue; }
+            uint32_t a = omLocation[k];
+            b[0] = omCounts[k];
+            b[1] = (omFlags[k] & (OM_FLAG_ODD | OM_FLAG_POINTERS)) | ((a >> 16) & 0x0F);
+            b[2] = (a >> 8) & 0xFF;b[3] = a & 0xFF;
+        }
+        ok = FSWrite(h,buffer,n * 4) == (int32_t)(n * 4);
+    }
+    if (FSClose(h) < 0) ok = false;
+    if (!ok) { LOG("Can't write %s",temporary);FSDelete(temporary);return false; }
+    FSDelete(fileName);                                                             // Replace the old one
+    if (FSRename(temporary,fileName) < 0) { LOG("Can't rename %s",temporary);return false; }
+    return true;
 }

@@ -112,4 +112,33 @@ Stage 8 therefore has to add a file system. The choices:
    the image's own AltoFile code then works unchanged, but only on an
    Alto-format disk, which then has to be built and filled from the host.
 
-Option 1 is proposed; decided at stage 8.
+Option 1 was chosen (stage 8): `source/smalltalk/HostFiles.st` adds
+HostFile, HostFilePage and HostFileDirectory on these primitives
+(`library/interp/src/files.c`). A file is a host file, by name, in the
+storage's top directory (no directories), read and written in 512-byte
+pages, page n at byte (n − 1) × 512.
+
+| No. | Method | Does |
+| --- | --- | --- |
+| 150 | `HostFileDirectory>>primNameAt: n` | The n'th file's name (files only, from 1), or nil |
+| 151 | `HostFile>>primSize: name` | The file's size in bytes, or nil if there is none |
+| 152 | `HostFile>>primRead: name page: n into: bytes` | Reads page n into a byte object of 512 or more; answers the count (0-512) |
+| 153 | `HostFile>>primWrite: name page: n from: bytes size: count` | Writes count bytes as page n |
+| 154 | `HostFile>>primTruncate: name size: bytes` | Cuts the file to its first bytes (by copying) |
+| 155 | `HostFileDirectory>>primCreate: name` | A new empty file, replacing any |
+| 156 | `HostFileDirectory>>primDelete: name` | Deletes it |
+| 157 | `HostFileDirectory>>primRename: old to: new` | Renames it |
+| 158 | `String class>>fromHostFile: name` | The whole file (up to 60,000 bytes) as a String, LF made CR: the bootstrap |
+| 159 | `HostFile>>primSnapshotName: name` | The next snapshot (97) is written to this file (`beSnapshotFile`) |
+
+Names are Strings or Symbols, 1 to 123 characters, without `/` or `\`.
+A primitive fails on a bad argument or a storage error; the Smalltalk
+methods then report an error.
+
+**Snapshot (97).** The VM collects the garbage, stores the active context
+in its process, and writes the image (in image-format.md's format, to a
+temporary file then renamed) to the file named by 159, or else the file
+the image was loaded from. The running system gets nil as the answer; the
+image written resumes with the receiver, so `snapshotAs:thenQuit:` can
+tell them apart. The name is also written to the file `lastimage`, and
+the VM starts from that image when it is not given `-image`.

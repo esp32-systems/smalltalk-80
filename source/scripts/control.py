@@ -206,6 +206,7 @@ class Storage:
 
 XEROX = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","..","smalltalk-sources","xerox-image")
 INSTALL = ["VirtualImage","Smalltalk-80.sources"]
+HOSTFILES = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","smalltalk","HostFiles.st")
 
 def Progress(name,total):
     if total < CHUNK * 4 or not sys.stderr.isatty():
@@ -241,8 +242,8 @@ def Main():
   mkdir <dir>                   make a directory
 
   install [dir]                 copy VirtualImage and Smalltalk-80.sources (from the Xerox
-                                directory, default smalltalk-sources/xerox-image) to the
-                                storage, then reset so the image is loaded
+                                directory, default smalltalk-sources/xerox-image) and
+                                HostFiles.st to the storage, then reset so the image is loaded
   type <text>                   type text into the image (\\n is return)
   shot [local]                  the display, as a PPM file (default shot.ppm)
   status                        paused, typing, image running
@@ -294,6 +295,9 @@ def Run(link,words):
         link.Command("PAUSE")                                                   # The image is not using them
         for name in INSTALL:
             Put(storage,os.path.join(directory,name),name)
+        Put(storage,HOSTFILES,"HostFiles.st")                                   # (Filed in once : hardware.md)
+        if storage.Exists("lastimage"):                                         # Start from the new image
+            storage.Delete("lastimage")
         link.Command("RESET")
         link.Command("RESUME")
         print("Installed ; the VM is loading the image")

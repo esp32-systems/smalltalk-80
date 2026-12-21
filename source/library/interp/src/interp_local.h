@@ -153,6 +153,7 @@ OOP positive16BitIntegerFor(int value);
 int positive16BitValueOf(OOP p);
 OOP newFloat(float f);
 void dispatchPrimitives(void);
+bool filePrimitive(int index);                                                      // files.c
 void VMError(char *message);
 
 void TRCSend(OOP rcvr,OOP selector,int count);                                     // Trace (trace.c)

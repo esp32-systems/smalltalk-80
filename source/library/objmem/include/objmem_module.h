@@ -103,6 +103,7 @@ void OMFree(OOP p);                                                             
 OOP OMInstanceAfter(OOP p,OOP classOop);                                            // Next instance after p (0 : first), or nil
 void OMSwapPointers(OOP a,OOP b);                                                   // become:
 bool OMIsValid(OOP p);                                                              // SmallInteger or an object in use
+bool OMSaveImage(char *fileName);                                                   // Write an image (compact first)
 OOP OMGlobalValue(const char *name);                                                // Smalltalk at: name (0 if none)
 uint32_t OMCollectGarbage(OOP *roots,int count);                                    // Collect : the number freed
 extern uint32_t omObjectCount;                                                      // Objects in use

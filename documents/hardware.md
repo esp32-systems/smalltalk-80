@@ -135,19 +135,38 @@ On the board, with no time zone, that is GMT.
 None in the unmodified image (primitives.md, Files): the only file code is
 `AltoFile`, which drives an Alto's disk through primitives 128 and 135. The
 globals `Disk` and `SourceFiles` are nil, so methods are decompiled when
-browsed. The start-up workspace has the code to "create file system" on an
-Alto; stage 8 provides an equivalent for the SD card / host directory.
+browsed.
+
+**Host files.** `HostFiles.st` (in `source/smalltalk`, copied to the
+storage by the PC build and by `control.py install`) adds files on the
+storage: the SD card's top directory on the board, `source/runtime/storage`
+on the PC. To file it in, type this into a browser's code pane or a
+workspace, select it, and choose **do it**:
+
+    String class compile: 'fromHostFile: aName <primitive: 158> ^nil' classified: 'host files'. (ReadWriteStream with: (String perform: #fromHostFile: with: 'HostFiles.st')) reset; fileIn
+
+(`perform:` keeps the compiler from asking about the new selector.) The
+last chunk sets `Disk` to a HostFileDirectory and `SourceFiles` to
+`Smalltalk-80.sources` (read only) and `Smalltalk-80.changes` (made if it
+is not there), so the browsers show the source and changes are logged.
+Then save (screen menu, **save**; the default name `snapshot` writes
+`snapshot.im`), and it is kept. The usual FileStream messages then work,
+for example `(FileStream fileNamed: 'x.st') fileIn` and the browsers'
+file out.
 
 The sources file format (for stage 8): chunks separated by `!`, as in
-fileIn/fileOut. Each CompiledMethod's last three bytes point to its source:
-the top two bits of the first byte are the file (0 Smalltalk-80.sources, 1
-Smalltalk-80.changes), and the other 22 bits are the position in it.
+fileIn/fileOut. Each CompiledMethod's last three bytes point to its source,
+**least significant byte first**: position = last byte (low 6 bits) ×
+65536 + middle byte × 256 + first byte, and the top two bits of the last
+byte are the file (0 Smalltalk-80.sources, 1 Smalltalk-80.changes). Found
+by checking that the text at each position starts with the method's
+selector (`stimage.py source`).
 
 ## Snapshot and quit
 
 | | |
 | --- | --- |
-| Snapshot (97) | Writes the image, in the format in image-format.md, to the image's file on the SD card / host directory. |
+| Snapshot (97) | Writes the image, in the format in image-format.md, to the file the image names (`save` : `<name>.im`), else the file it was loaded from; records the name in `lastimage`, which the VM starts from next time (primitives.md, Files). |
 | Quit (113) | PC: exit. Board: back to the system menu (stage 10), or restart. |
 
 ## Start-up screen

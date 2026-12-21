@@ -48,7 +48,7 @@ static void _Shot(const char *name) {
  */
 bool SCRIPTUpdate(void) {
     if (script == NULL) return true;
-    char line[256];
+    char line[1024];
     while ((int32_t)(COMClock() - waitUntil) >= 0) {
         if (fgets(line,sizeof(line),script) == NULL) return false;
         line[strcspn(line,"\r\n")] = '\0';

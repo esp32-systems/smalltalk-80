@@ -38,7 +38,7 @@ void flushMethodCache(void);
  * @brief      A non-negative integer as a SmallInteger, or a LargePositiveInteger of as
  *             few bytes as it needs (least significant first).
  */
-static OOP positive32BitIntegerFor(uint32_t value) {
+OOP positive32BitIntegerFor(uint32_t value) {
     if (value <= 16383) return OMIntegerObject(value);
     int bytes = (value > 0xFFFFFF) ? 4 : (value > 0xFFFF) ? 3 : 2;
     OOP r = instantiateBytes(OOP_CLASS_LARGEPOSITIVEINTEGER,bytes);
@@ -729,6 +729,7 @@ void dispatchPrimitives(void) {
     if (p < 40) { primitiveFail();return; }                                         // LargeInteger : optional
     if (p < 60) { floatPrimitive();return; }
     switch (p) {
+        case 97: filePrimitive(97);return;                                         // Snapshot (files.c)
         case 60: primitiveAt();return;
         case 61: primitiveAtPut();return;
         case 62: primitiveSize();return;
@@ -742,5 +743,6 @@ void dispatchPrimitives(void) {
     if (p < 90) { controlPrimitive();return; }
     if (p < 110) { ioPrimitive();return; }
     if (p < 128) { systemPrimitive();return; }
+    if (filePrimitive(p)) return;                                                   // Host files (files.c)
     primitiveFail();                                                                // 128, 135 : the Alto's disk
 }

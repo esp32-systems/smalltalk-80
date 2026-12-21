@@ -11,7 +11,8 @@
 
 #include "stpc.h"
 
-static char *imageName = "VirtualImage";                                            // -image <file>
+static char *imageName = NULL;                                                      // -image <file>, or the last snapshot
+static bool imageGiven = false;
 static int traceCount = 0;                                                          // -trace <n> or -trace2 <n>
 static bool traceBytecodes = false;
 static const char *scriptName = NULL;                                               // -script <file>
@@ -26,7 +27,7 @@ void BBTest(int n);
 static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         char *a = COMArgument(i),*next = (i + 1 < COMArgumentCount()) ? COMArgument(i + 1) : NULL;
-        if (strcmp(a,"-image") == 0 && next != NULL) { imageName = next;i++; }
+        if (strcmp(a,"-image") == 0 && next != NULL) { imageName = next;imageGiven = true;i++; }
         if (strcmp(a,"-trace") == 0 && next != NULL) { traceCount = atoi(next);i++; }
         if (strcmp(a,"-script") == 0 && next != NULL) { scriptName = next;i++; }
         if (strcmp(a,"-bbtest") == 0 && next != NULL) { bbTests = atoi(next);i++; }
@@ -126,6 +127,7 @@ int MAINPROGRAM(void) {
     HIDInitialise();
     LOG("Smalltalk-80 : %s, free %u bytes",COMPlatformName(),(unsigned)COMGetFreeSystemMemory());
     while (COMAppRunning()) {
+        if (!imageGiven) imageName = (char *)INTStartImage("VirtualImage");         // Each time : RESET may follow install
         DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x404040);                            // Grey : loading
         DSPFlush(0,DSP_HEIGHT);
         SCRRedrawAll();
@@ -137,6 +139,7 @@ int MAINPROGRAM(void) {
             _ListStorage();
         } else {
             INTInitialise();
+            INTSetImageName(imageName);
             if (bbTests > 0) {                                                      // -bbtest n : BitBlt cases, then stop
                 BBTest(bbTests);
                 #ifdef RUNTIME

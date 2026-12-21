@@ -265,18 +265,34 @@ waits for `VirtualImage` on its SD card. **Stage 7 complete.**
 
 ## Stage 8: files and snapshot
 
-- [ ] A file system for the image: it has none of its own (stage 1 found
+- [x] A file system for the image: it has none of its own (stage 1 found
       only the Alto disk primitives). Proposed: file classes and primitives
       of our own, on the storage library (a directory on the PC, FAT on the
       SD card), filed in once and kept by a snapshot (primitives.md, Files).
-- [ ] The sources and changes files, so the browser shows method source
+      Done: `source/smalltalk/HostFiles.st` (HostFile, HostFilePage,
+      HostFileDirectory) on primitives 150-159, filed in with a one-line
+      doIt (hardware.md, Files); it sets `Disk` and `SourceFiles`. Passed:
+      the browser shows `Integer>>even` from Smalltalk-80.sources.
+- [x] The sources and changes files, so the browser shows method source
       and edits are recorded.
-- [ ] `snapshot`: write the image back to storage, in the original format,
+      Passed: method source from Smalltalk-80.sources in the browser;
+      `Integer compile: 'answerTest ^42' classified: 'testing'` is logged
+      to Smalltalk-80.changes with the snapshot marker.
+- [x] `snapshot`: write the image back to storage, in the original format,
       and restart from it.
+      Passed: `Smalltalk saveAs: 'snapshot' thenQuit: false` writes
+      snapshot.im (and `lastimage`, which names the image to start from);
+      started again with no `-image`, it resumes where it was saved and
+      `3 answerTest` gives 42. `stimage.py check` reads it with no errors
+      and the same checksum as the C loader.
 
 **Check:** browse a method's source; change a method, snapshot, quit,
 reload, and the change is there; the saved image also loads in the other
 build.
+
+**Passed on the PC (2026-12-21)**, as the items say. Still to do when the
+board is available again: load the PC's snapshot on the board (the same
+format and code, so it is expected to work).
 
 ## Stage 9: the board, and speed
 

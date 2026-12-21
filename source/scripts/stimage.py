@@ -21,7 +21,7 @@
 #
 # *******************************************************************************************
 
-import struct, sys, collections
+import os, struct, sys, collections
 
 NIL, FALSE, TRUE = 2, 4, 6
 CLASS_SYMBOL, CLASS_METACLASS = 0x38, 0x3C
@@ -238,6 +238,18 @@ def main():
     elif cmd == "method":
         d = dict(im.methods(im.find_class(a[0])))
         print(im.disassemble(d[a[1]]))
+    elif cmd == "source":                           # source <class> [selector] : from the sources file
+        sources = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "Smalltalk-80.sources"), "rb").read()
+        for sel, m in sorted(im.methods(im.find_class(a[0]))):
+            if len(a) > 1 and sel != a[1]: continue
+            b = im.bytes(m)
+            pos = ((b[-1] & 0x3F) << 16) | (b[-2] << 8) | b[-3]          # Little-endian (hardware.md)
+            if b[-1] >> 6 != 0:
+                print("%s : in the changes file (%d)" % (sel, pos)); continue
+            end = pos
+            while end < len(sources) and not (sources[end] == 0x21 and sources[end + 1:end + 2] != b"!"): end += 2 if sources[end] == 0x21 else 1
+            print(sources[pos:end].decode("latin-1").replace("\r", "\n").replace("_", "<-"))
+            print()
     elif cmd == "oop":
         o = int(a[0], 16)
         print("%04X %s class=%s size=%d %s" % (o, im.describe(o), im.class_name(im.class_of(o)), im.size(o),

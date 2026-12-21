@@ -21,6 +21,8 @@ uint32_t INTCycles(void);                                                       
 uint32_t INTSecondsSince1901(void);                                                  // Seconds clock (local time)
 uint32_t INTMilliseconds(void);
 void INTSetLocalTimeZone(void);
+void INTSetImageName(const char *name);
+const char *INTStartImage(const char *defaultName);                                 // The last snapshot, or the default                                             // Where snapshots are written
 int INTActivePriority(void);                                                        // The active process's priority                                                     // The image shows local time                                                     // Millisecond clock
 int INTInputWordsWaiting(void);
 uint32_t INTTimerDue(void);                                                         // ms until the timer is due
