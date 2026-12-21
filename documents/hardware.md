@@ -23,12 +23,15 @@ bitmap). How it becomes 640 × 480 when the image starts (an image start-up
 method, or the workspace expression) is found when the interpreter first
 runs it (stage 4/6).
 
-**On the HDMI output (1280 × 720)**, choices for stage 6:
+**On the HDMI output (1280 × 720)** the Smalltalk screen is shown at 1:1,
+centred: the image's 640 × 480 in a frame. A larger screen is set from
+Smalltalk, up to the whole 1280 × 720 (do it in any text pane):
 
-- 1:1, centred (640 × 480 in a 1280 × 720 frame): simplest, small;
-- ×1.5 (960 × 720), filling the height exactly, but with uneven pixels;
-- a larger Smalltalk screen, set with `displayExtent:`: up to 1280 × 720
-  at 1:1, or 640 × 360 at ×2.
+    DisplayScreen displayExtent: 1280@720
+
+The VM follows the Display's size (and its object) each frame, centres it,
+and keeps the mouse within it. Back to the original with
+`DisplayScreen displayExtent: 640@480`. Save the image to keep the size.
 
 The PC window shows the Smalltalk screen at a whole-number scale.
 
