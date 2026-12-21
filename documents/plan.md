@@ -103,13 +103,18 @@ button numbering were all read from the image. **Stage 1 complete.**
 
 ## Stage 2: the framework (twin builds)
 
-- [ ] Copy from `c65-emulator`: `environment/`, `runtime/`, and the
-      library parts `common`, `display`, `usb`, `hid`, `keyboard`, `storage`
-      (and later `control`). Remove what is C65-specific.
-- [ ] `apps/smalltalk`: an application that opens the display, reads the
+- [x] Copy from `c65-emulator`: `environment/`, `runtime/`, and the
+      library parts `common`, `display`, `usb`, `hid`, `keyboard`, `sound`,
+      `storage` (and later `control`). Remove what is C65-specific. The
+      single include is `stpc.h`. (Escape still quits the PC runtime:
+      changed in stage 7, as the image uses Escape.)
+- [~] `apps/smalltalk`: an application that opens the display, reads the
       keyboard and mouse and lists the storage, on both the PC and the board.
-- [ ] Command line on the PC: `-image <file>`, `-storage <dir>`, `-trace`,
-      `-headless`, `-scale`.
+      Builds for both; runs on the PC (screen checked with `-shot`). Not
+      yet run on the board: it was not connected.
+- [x] Command line on the PC: `-image <file>`, `-storage <dir>`, `-trace`,
+      `-headless`, and `-shot <file> <ms>` (save the screen as a PPM, then
+      stop: for tests). No `-scale`: the PC window is resizable and scales.
 
 **Check:** `make emulator` and `make upload` both build; the same test
 picture and the same input echo appear on the PC and on HDMI.
