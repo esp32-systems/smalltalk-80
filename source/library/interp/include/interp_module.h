@@ -18,6 +18,13 @@ void INTInitialise(void);                                                       
 int INTRun(uint32_t bytecodes);                                                     // Run : 0 ok, else stopped (INT_STOP_...)
 void INTSetTrace(uint32_t cycles,bool bytecodes);                                   // Trace sends/primitives/returns (trace 3), bytecodes (2)
 uint32_t INTCycles(void);                                                           // Bytecodes run so far
+uint32_t INTSecondsSince1901(void);                                                  // Seconds clock (local time)
+uint32_t INTMilliseconds(void);
+void INTSetLocalTimeZone(void);
+int INTActivePriority(void);                                                        // The active process's priority                                                     // The image shows local time                                                     // Millisecond clock
+int INTInputWordsWaiting(void);
+uint32_t INTTimerDue(void);                                                         // ms until the timer is due
+extern uint32_t intMousePolls;                                                      // mousePoint calls so far                                                     // Input words not yet read
 void INTCollectGarbage(void);                                                       // Collect now (between bytecodes)
 uint32_t INTCollections(void);                                                      // Collections so far
 extern bool intCheckAfterCollect;                                                   // Integrity check after each collection

@@ -234,20 +234,34 @@ The board: waits for `VirtualImage` on its SD card.
 
 ## Stage 7: input and time
 
-- [ ] Mouse: position, the three buttons as red/yellow/blue, sampling and
+- [x] Mouse: position, the three buttons as red/yellow/blue, sampling and
       `cursorLink:`.
-- [ ] Keyboard: PC key codes to the event words the image's `InputState`
+- [x] Keyboard: PC key codes to the event words the image's `InputState`
       expects (the Xerox keyboard), with the keys that have no PC equivalent
       (for example the left arrow for assignment and the up arrow for return)
       on spare keys, documented in `hardware.md`.
-- [ ] The input event queue and the input semaphore.
-- [ ] Clocks: `secondClock` (seconds since 1 January 1901),
+- [x] The input event queue and the input semaphore.
+- [x] Clocks: `secondClock` (seconds since 1 January 1901),
       `millisecondClock`, and `signal:atMilliseconds:` for `Delay`.
-- [ ] Idle: when only the idle process runs, sleep until the next event or
+- [x] Idle: when only the idle process runs, sleep until the next event or
       timer, so the PC is not busy and the board can do other work.
 
 **Check:** the image is usable: windows can be opened, moved and closed;
 a browser shows code; text can be typed and a `printIt` works.
+
+**Passed on the PC (2026-12-21):** with `-script` (scripts of pointer
+moves, button presses, typing and screenshots; `apps/smalltalk/script.c`):
+a browser opened from the screen menu, framed, browsed to `Integer>>even`
+(decompiled: no sources until stage 8); a window closed from the blue menu;
+typing, with `_` as ← and `^` as ↑; `3 + 4` printIt gives 7;
+`(Delay forSeconds: 2) wait. Time now printString , ' ' , Date today
+printString` gives the host's local time and date. The image applies a
+time zone of its own (Pacific); the VM sets it to none at start-up
+(hardware.md, Clocks). Idle: the image's controllers poll the mouse, so a
+slice of bytecodes that polled it, drew nothing and left no input unread is
+idle; after three, the VM sleeps until the next frame or timer: 99% idle
+with nothing happening. The runtime no longer quits on Escape. The board
+waits for `VirtualImage` on its SD card. **Stage 7 complete.**
 
 ## Stage 8: files and snapshot
 

@@ -305,3 +305,22 @@ void OMSwapPointers(OOP a,OOP b) {
 bool OMIsValid(OOP p) {
     return _IsValid(p);
 }
+
+/**
+ * @brief      Smalltalk at: name : the value of a global, by searching the system
+ *             dictionary's associations (slow : for start-up and the like).
+ *
+ * @return     Its value, 0 if there is no such global.
+ */
+OOP OMGlobalValue(const char *name) {
+    OOP smalltalk = OMFetchPointer(OOP_SMALLTALK_ASSOCIATION,1);
+    uint32_t n = OMWordLength(smalltalk);
+    char text[64];
+    for (uint32_t i = 0;i < n;i++) {
+        OOP a = OMFetchPointer(smalltalk,i);
+        if (OMIsInteger(a) || a == OOP_NIL || !OMHasPointers(a) || OMWordLength(a) < 2) continue;
+        char *s = OMSymbolText(OMFetchPointer(a,0),text,sizeof(text));
+        if (s != NULL && strcmp(s,name) == 0) return OMFetchPointer(a,1);
+    }
+    return 0;
+}

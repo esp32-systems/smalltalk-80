@@ -16,6 +16,7 @@
 
 OOP intDisplayOop = 0,intCursorOop = 0,intInputSemaphore = 0;
 int intSampleInterval = 0;
+uint32_t intMousePolls = 0;                                                         // mousePoint calls (idle detection)
 bool intCursorLinked = true;
 int intCursorX = 0,intCursorY = 0,intMouseX = 0,intMouseY = 0;
 
@@ -549,6 +550,10 @@ static int inputHead = 0,inputTail = 0;
 /**
  * @brief      Queue an input word (primitives.md), and signal the input semaphore.
  */
+int INTInputWordsWaiting(void) {
+    return (inputTail - inputHead + INPUT_QUEUE) % INPUT_QUEUE;
+}
+
 void INTPostInputWord(uint16_t word) {
     int next = (inputTail + 1) % INPUT_QUEUE;
     if (next == inputHead) return;                                                  // Full : lost.
@@ -570,13 +575,12 @@ static uint32_t fetchFourBytes(OOP p) {
     return OMFetchByte(p,0) | (OMFetchByte(p,1) << 8) | (OMFetchByte(p,2) << 16) | ((uint32_t)OMFetchByte(p,3) << 24);
 }
 
-uint32_t INTSecondsSince1901(void);
-uint32_t INTMilliseconds(void);
 bool BBCopyBits(OOP bitBlt);
 
 static void ioPrimitive(void) {
     switch (primitiveIndex) {
         case 90: {                                                                  // mousePoint
+            intMousePolls++;
             OOP p = instantiateClass(OOP_CLASS_POINT,2,OM_FLAG_POINTERS);
             OMStorePointer(p,X_INDEX,OMIntegerObject(intMouseX));OMStorePointer(p,Y_INDEX,OMIntegerObject(intMouseY));
             pop(1);push(p);
@@ -639,6 +643,16 @@ int addPrimitiveRoots(OOP *roots,int n) {
  * @brief      The timer (100) : signal its semaphore when its time comes. Called between
  *             runs of bytecodes.
  */
+/**
+ * @return     Milliseconds until the timer semaphore is due (0 if it is ; a large
+ *             number if there is none).
+ */
+uint32_t INTTimerDue(void) {
+    if (timerSemaphore == 0) return 0x7FFFFFFF;
+    int32_t ms = (int32_t)(timerTime - INTMilliseconds());
+    return ms < 0 ? 0 : (uint32_t)ms;
+}
+
 void INTCheckTimer(void) {
     if (timerSemaphore != 0 && (int32_t)(INTMilliseconds() - timerTime) >= 0) {
         INTAsynchronousSignal(timerSemaphore);

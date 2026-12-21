@@ -119,6 +119,17 @@ loads, so a changed map in a saved image still works.
 Both clocks are written into 4-byte LargePositiveIntegers, least
 significant byte first.
 
+**Time zone.** The image's `Time class>>currentTime:` treats the seconds
+clock as GMT and applies a zone of its own, its literal 4: a
+LargePositiveInteger, 16505 in the Xerox image, which it decodes as 8
+hours west (bits 11-14, the sign meaning west when positive), minutes from
+another literal (bits 9-14 of 305), and US summer time between the
+Sundays before days 121 and 305 (the low 9 bits of each; 366 means
+none). Because this VM's clock is local time, as the Blue Book defines it,
+the VM sets that literal to 366 when the image starts (0 hours, no summer
+time; `INTSetLocalTimeZone`). The image then shows the host's local time.
+On the board, with no time zone, that is GMT.
+
 ## Files
 
 None in the unmodified image (primitives.md, Files): the only file code is

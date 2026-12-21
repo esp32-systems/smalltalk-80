@@ -31,6 +31,7 @@ typedef struct {                                                                
     int width,height,raster;
 } FORM;
 
+uint32_t bbScreenWrites = 0;                                                        // copyBits to the screen so far
 int bbDirtyX1 = 1,bbDirtyY1 = 1,bbDirtyX2 = 0,bbDirtyY2 = 0;                                      // Display area changed (x2 < x1 : none)
 
 /**
@@ -164,6 +165,7 @@ bool BBCopyBits(OOP bb) {
         }
     }
     if (intDisplayOop != 0 && dest.bits == OMFetchPointer(intDisplayOop,FORM_BITS)) {   // The screen : note what changed
+        bbScreenWrites++;
         if (bbDirtyX2 < bbDirtyX1) { bbDirtyX1 = dx;bbDirtyY1 = dy;bbDirtyX2 = dx + w;bbDirtyY2 = dy + h; }
         else {
             if (dx < bbDirtyX1) bbDirtyX1 = dx;

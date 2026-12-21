@@ -77,10 +77,7 @@ int SYSPollUpdate(void) {
     }
     SDL_Event event;
     while (SDL_PollEvent(&event)) {                                                 // While events in event queue.
-        if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {      // Exit if ESC/Ctrl+ESC pressed tbc,
-            int ctrl = ((SDL_GetModState() & SDL_KMOD_LCTRL) != 0);                 // If control pressed
-            if (ctrl == 0) isRunning = 0;                                           // Exit
-        }
+        // (Escape is a Smalltalk key : close the window, or Alt+F4, to quit.)
         if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) {   // Handle other keys, which may go up or down.
             KBDProcessEvent(event.key.scancode,SDL_GetModState(),event.type == SDL_EVENT_KEY_DOWN);
         }

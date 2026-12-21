@@ -30,5 +30,6 @@ typedef struct _GamePad {
 
 void HIDInitialise(void);
 APIX void HIDGetMouseStatus(int32_t *px,int32_t *py,int32_t *pButtons);
+APIX void HIDSetMousePosition(int32_t x,int32_t y);                                // Move the pointer (Smalltalk)
 APIX int32_t HIDGetMouseWheel(void);
 APIX HIDGAMEPAD *HIDReadGamepad(uint32_t player);                                  // NULL if no pad (player 0 : the keyboard)

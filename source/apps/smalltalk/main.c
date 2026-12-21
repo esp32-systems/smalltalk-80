@@ -14,6 +14,9 @@
 static char *imageName = "VirtualImage";                                            // -image <file>
 static int traceCount = 0;                                                          // -trace <n> or -trace2 <n>
 static bool traceBytecodes = false;
+static const char *scriptName = NULL;                                               // -script <file>
+bool SCRIPTOpen(const char *name);
+bool SCRIPTUpdate(void);
 static int bbTests = 0;                                                             // -bbtest <n>
 void BBTest(int n);
 
@@ -25,6 +28,7 @@ static void _Options(void) {
         char *a = COMArgument(i),*next = (i + 1 < COMArgumentCount()) ? COMArgument(i + 1) : NULL;
         if (strcmp(a,"-image") == 0 && next != NULL) { imageName = next;i++; }
         if (strcmp(a,"-trace") == 0 && next != NULL) { traceCount = atoi(next);i++; }
+        if (strcmp(a,"-script") == 0 && next != NULL) { scriptName = next;i++; }
         if (strcmp(a,"-bbtest") == 0 && next != NULL) { bbTests = atoi(next);i++; }
         if (strcmp(a,"-gccheck") == 0) intCheckAfterCollect = true;
         if (strcmp(a,"-trace2") == 0 && next != NULL) { traceCount = atoi(next);traceBytecodes = true;i++; }
@@ -65,20 +69,42 @@ static bool _LoadImage(void) {
  */
 static int _Run(void) {
     uint32_t nextFrame = 0,nextReport = COMClock() + 5000;
-    int r = INT_STOP_NONE;
+    int r = INT_STOP_NONE,idleSlices = 0;
+    uint32_t idleTime = 0;
     while (r == INT_STOP_NONE && COMAppRunning()) {
         INTCheckTimer();
+        uint32_t polls = intMousePolls,writes = bbScreenWrites;
         r = INTRun(5000);
+        //
+        //      Idle : the image polls the mouse in its controllers' loops. A slice that
+        //      polled it, drew nothing on the screen and left no input unread is idle ;
+        //      after a few, sleep until the next frame or the timer.
+        //
+        bool idle = (intMousePolls - polls >= 10) && bbScreenWrites == writes && INTInputWordsWaiting() == 0;
+        idleSlices = idle ? idleSlices + 1 : 0;
+        if (idleSlices >= 3) {
+            int32_t wait = (int32_t)(nextFrame - COMClock());
+            uint32_t timer = INTTimerDue();
+            if (wait > (int32_t)timer) wait = (int32_t)timer;
+            if (wait > 0) { COMWait(wait);idleTime += wait; }
+        }
         uint32_t now = COMClock();
         if (now >= nextFrame) {
             nextFrame = now + 16;
             COMUpdate();
+            INPUpdate();
             SCRUpdate();
+            if (!SCRIPTUpdate()) {
+                #ifdef RUNTIME
+                SYSExit(0);
+                #endif
+            }
         }
         if (now >= nextReport) {                                                    // Progress, every 5 seconds
             nextReport = now + 5000;
-            LOG("%u bytecodes, %u words used, %u objects, %u collections",(unsigned)INTCycles(),
-                (unsigned)omMemoryUsed,(unsigned)omObjectCount,(unsigned)INTCollections());
+            LOG("%u bytecodes, %u words used, %u objects, %u collections, idle %u%%",(unsigned)INTCycles(),
+                (unsigned)omMemoryUsed,(unsigned)omObjectCount,(unsigned)INTCollections(),(unsigned)(idleTime / 50));
+            idleTime = 0;
         }
     }
     LOG("Stopped (%d) after %u bytecodes",r,(unsigned)INTCycles());
@@ -116,6 +142,8 @@ int MAINPROGRAM(void) {
             SYSExit(r);
             #endif
         } else {
+            INTSetLocalTimeZone();
+            if (scriptName != NULL) SCRIPTOpen(scriptName);
             _Run();
         }
     }

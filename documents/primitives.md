@@ -79,9 +79,9 @@ Bi-state device numbers (the low eight bits of types 3 and 4):
 | Number | Device |
 | --- | --- |
 | ASCII | A key on an **undecoded** keyboard: the unshifted character on the key (the "A" key gives `a`, the "2" key gives `2`); backspace 8, tab 9, line feed 10, return 13, escape 27, space 32, delete 127 |
-| 128 | Left (or top) mouse button: "red" |
-| 129 | Centre button: "yellow" |
-| 130 | Right (or bottom) button: "blue" |
+| 130 | "Red" button (the book's table says 128 : swapped in the errata ; hardware.md) |
+| 129 | "Yellow" button |
+| 128 | "Blue" button (the book says 130) |
 | 131-135 | The five keyset paddles, right to left |
 | 136 | Left shift (undecoded keyboard) |
 | 137 | Right shift |

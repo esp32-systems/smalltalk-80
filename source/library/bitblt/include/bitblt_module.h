@@ -14,4 +14,5 @@
 #include <stdbool.h>
 
 bool BBCopyBits(uint16_t bitBlt);                                                   // false : the primitive fails
+extern uint32_t bbScreenWrites;                                                     // copyBits to the screen so far
 extern int bbDirtyX1,bbDirtyY1,bbDirtyX2,bbDirtyY2;                                 // Screen area changed (x2 < x1 : none)

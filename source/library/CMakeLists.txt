@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage objmem interp bitblt screen)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage objmem interp bitblt screen input)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

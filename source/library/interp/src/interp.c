@@ -669,3 +669,10 @@ int INTRun(uint32_t bytecodes) {
 uint32_t INTCycles(void) {
     return cycleCount;
 }
+
+/**
+ * @return     The active process's priority.
+ */
+int INTActivePriority(void) {
+    return OMIntegerValue(OMFetchPointer(activeProcess(),PRIORITY_INDEX));
+}

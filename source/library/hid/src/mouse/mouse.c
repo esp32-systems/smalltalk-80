@@ -72,6 +72,20 @@ void HIDGetMouseStatus(int32_t *px,int32_t *py,int32_t *pButtons) {
 }
 
 /**
+ * @brief      Move the pointer : the next movement is from here.
+ *
+ * @param[in]  x     New x, kept in range
+ * @param[in]  y     New y
+ */
+void HIDSetMousePosition(int32_t x,int32_t y) {
+    if (x < 0) x = 0;
+    if (x >= HID_MOUSE_XMAX) x = HID_MOUSE_XMAX-1;
+    if (y < 0) y = 0;
+    if (y >= HID_MOUSE_YMAX) y = HID_MOUSE_YMAX-1;
+    xMouse = x;yMouse = y;
+}
+
+/**
  * @brief      Get the mouse wheel position : the total of all wheel movement since
  *             initialisation, +1 for each click away from the user, -1 towards.
  *             Compare with an earlier value to see how far it has moved.
