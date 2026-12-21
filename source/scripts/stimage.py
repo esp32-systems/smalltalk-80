@@ -15,6 +15,7 @@
 #       stimage.py IMAGE oop OOP              print one object (OOP in hex)
 #       stimage.py IMAGE primitives           every primitive number and the methods using it
 #       stimage.py IMAGE check                integrity check of every object
+#       stimage.py IMAGE checksum             object count and checksum, as the C loader logs
 #       stimage.py IMAGE methodtable          OOP and Class>>selector of every method
 #       stimage.py IMAGE senders SELECTOR     methods with SELECTOR among their literals
 #
@@ -261,6 +262,15 @@ def main():
     elif cmd == "methodtable":
         for m, name in im.method_table():
             print("%04X\t%s" % (m, name))
+    elif cmd == "checksum":                         # as OMChecksum() in objmem.c
+        h = 0
+        for o in im.oops():
+            if o == 0: continue
+            a = im.address(o)
+            h = (h * 31 + o) & 0xFFFFFFFF
+            for w in im.mem[a:a + im.mem[a]]:
+                h = (h * 31 + w) & 0xFFFFFFFF
+        print("%d objects, checksum %08X" % (sum(1 for o in im.oops() if o), h))
     elif cmd == "check":
         e = im.check(); print("%d errors" % e); sys.exit(1 if e else 0)
     else:

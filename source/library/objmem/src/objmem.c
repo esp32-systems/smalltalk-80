@@ -1,0 +1,221 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      objmem.c
+//      Purpose :   Smalltalk-80 object memory : loading the image, the integrity check.
+//      Date :      21st December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#include <stdlib.h>
+#include <string.h>
+#include "stpc.h"
+#ifndef RUNTIME
+#include "esp_heap_caps.h"
+#endif
+
+uint16_t *omMemory = NULL;
+uint32_t omMemoryUsed = 0,omMemorySize = 0;
+uint32_t *omLocation = NULL;
+uint8_t *omFlags = NULL;
+uint8_t *omCounts = NULL;
+uint32_t omTableEntries = 0;
+
+#define READ_CHUNK  (16384)                                                         // Bytes read at a time
+
+/**
+ * @brief      Allocate memory the VM uses all the time. On the board it is asked for from
+ *             the on-chip SRAM first (faster than the PSRAM), then from anywhere.
+ *
+ * @param[in]  bytes  The size
+ *
+ * @return     The memory, zeroed, or NULL.
+ */
+static void *_AllocateFast(uint32_t bytes) {
+    #ifndef RUNTIME
+    void *p = heap_caps_calloc(1,bytes,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (p != NULL) return p;
+    #endif
+    return calloc(1,bytes);
+}
+
+/**
+ * @brief      Allocate the object memory, at its largest, once.
+ *
+ * @return     false if there is not enough memory.
+ */
+static bool _Allocate(void) {
+    if (omMemory != NULL) return true;
+    omMemorySize = OM_MAX_WORDS;
+    omMemory = calloc(omMemorySize,sizeof(uint16_t));                               // 2MB : PSRAM on the board.
+    omLocation = _AllocateFast(OM_MAX_OBJECTS * sizeof(uint32_t));                   // Indexed by OOP / 2.
+    omFlags = _AllocateFast(OM_MAX_OBJECTS);
+    omCounts = calloc(OM_MAX_OBJECTS,1);
+    if (omMemory == NULL || omLocation == NULL || omFlags == NULL || omCounts == NULL) {
+        LOG("Not enough memory for the object memory");
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief      Read bytes from a file, as many as asked for, in pieces.
+ *
+ * @return     true if all were read.
+ */
+static bool _ReadAll(int32_t handle,void *data,uint32_t size) {
+    uint8_t *p = data;
+    while (size > 0) {
+        uint32_t n = size > READ_CHUNK ? READ_CHUNK : size;
+        if (FSRead(handle,p,n) != (int32_t)n) return false;
+        p += n;size -= n;
+    }
+    return true;
+}
+
+/**
+ * @brief      Load an image file (image-format.md) from the storage.
+ *
+ * @param      fileName  The file
+ *
+ * @return     true if it loaded and its object table is consistent with its object space.
+ */
+bool OMLoadImage(char *fileName) {
+    if (!_Allocate()) return false;
+    int32_t h = FSOpen(fileName);
+    if (h < 0) { LOG("Can't open %s (%d)",fileName,(int)h);return false; }
+    uint8_t header[8];
+    if (!_ReadAll(h,header,8)) { FSClose(h);LOG("Can't read the header");return false; }
+    uint32_t spaceWords = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
+    uint32_t tableWords = (header[4] << 24) | (header[5] << 16) | (header[6] << 8) | header[7];
+    if (spaceWords > omMemorySize || tableWords > OM_MAX_OBJECTS * 2 || (tableWords & 1) != 0) {
+        FSClose(h);LOG("Image too large : %u words, table %u",(unsigned)spaceWords,(unsigned)tableWords);
+        return false;
+    }
+    //
+    //      Object space, from byte 512 : words, swapped into the host's order.
+    //
+    FSSeek(h,512);
+    if (!_ReadAll(h,omMemory,spaceWords * 2)) { FSClose(h);LOG("Short object space");return false; }
+    for (uint32_t i = 0;i < spaceWords;i++) omMemory[i] = (uint16_t)((omMemory[i] << 8) | (omMemory[i] >> 8));
+    omMemoryUsed = spaceWords;
+    //
+    //      The object table, from the next 512 byte boundary : two words an entry.
+    //
+    FSSeek(h,(512 + spaceWords * 2 + 511) / 512 * 512);
+    uint8_t *table = malloc(tableWords * 2);
+    if (table == NULL || !_ReadAll(h,table,tableWords * 2)) {
+        FSClose(h);free(table);LOG("Short object table");return false;
+    }
+    FSClose(h);
+    omTableEntries = tableWords / 2;
+    for (uint32_t i = 0;i < OM_MAX_OBJECTS;i++) {                                   // Entries beyond the table : free
+        omFlags[i] = OM_FLAG_FREE;omLocation[i] = 0;omCounts[i] = 0;
+    }
+    bool ok = true;
+    for (uint32_t i = 0;i < omTableEntries;i++) {
+        uint8_t *e = table + i * 4;
+        omCounts[i] = e[0];                                                         // Bits 0-7 : the count
+        omFlags[i] = e[1] & (OM_FLAG_ODD | OM_FLAG_POINTERS | OM_FLAG_FREE);        // O, P, F
+        omLocation[i] = ((e[1] & 0x0F) << 16) | (e[2] << 8) | e[3];                 // Segment, location : 20 bits
+        if (!(omFlags[i] & OM_FLAG_FREE) &&
+                (omLocation[i] + 2 > spaceWords || omLocation[i] + omMemory[omLocation[i]] > spaceWords)) {
+            LOG("OOP %04X : outside object space",(unsigned)(i * 2));
+            ok = false;
+        }
+    }
+    omFlags[0] = OM_FLAG_FREE;                                                      // OOP 0 is never an object.
+    free(table);
+    return ok;
+}
+
+/**
+ * @brief      Is p a reference to a live object, or a SmallInteger ?
+ */
+static bool _IsValid(OOP p) {
+    return OMIsInteger(p) || (p != 0 && (p >> 1) < omTableEntries && !OMIsFree(p));
+}
+
+/**
+ * @brief      Integrity check : every object inside object space with a valid class, and
+ *             every pointer field (and every CompiledMethod's header and literals) a
+ *             SmallInteger or a live object.
+ *
+ * @param[in]  verbose  Log each error (the first 20)
+ *
+ * @return     The number of errors.
+ */
+int OMCheck(bool verbose) {
+    int errors = 0;
+    for (uint32_t i = 1;i < omTableEntries;i++) {
+        OOP p = i * 2;
+        if (OMIsFree(p)) continue;
+        if (omLocation[i] + 2 > omMemoryUsed || OMSize(p) < 2 || omLocation[i] + OMSize(p) > omMemoryUsed) {
+            if (verbose && errors < 20) LOG("%04X : bad location or size",p);
+            errors++;continue;
+        }
+        OOP c = OMClassOf(p);
+        if (OMIsInteger(c) || !_IsValid(c)) {
+            if (verbose && errors < 20) LOG("%04X : bad class %04X",p,c);
+            errors++;continue;
+        }
+        uint32_t n = 0;
+        if (OMHasPointers(p)) {
+            n = OMWordLength(p);
+        } else if (c == OOP_CLASS_COMPILEDMETHOD) {
+            n = 1 + ((OMFetchWord(p,0) >> 1) & 63);                                  // Header and literals (vm.md)
+        }
+        for (uint32_t f = 0;f < n;f++) {
+            if (!_IsValid(OMFetchPointer(p,f))) {
+                if (verbose && errors < 20) LOG("%04X : field %u is %04X",p,(unsigned)f,OMFetchPointer(p,f));
+                errors++;
+            }
+        }
+    }
+    return errors;
+}
+
+/**
+ * @return     The number of objects in use.
+ */
+uint32_t OMCountObjects(void) {
+    uint32_t n = 0;
+    for (uint32_t i = 1;i < omTableEntries;i++) if (!(omFlags[i] & OM_FLAG_FREE)) n++;
+    return n;
+}
+
+/**
+ * @brief      A checksum of every object (its OOP, class, size and fields, as the 16-bit
+ *             values in the file), the same as stimage.py's : so the loader can be compared
+ *             with the inspector.
+ *
+ * @return     The checksum.
+ */
+uint32_t OMChecksum(void) {
+    uint32_t h = 0;
+    for (uint32_t i = 1;i < omTableEntries;i++) {
+        if (omFlags[i] & OM_FLAG_FREE) continue;
+        uint16_t *o = omMemory + omLocation[i];
+        h = h * 31 + i * 2;
+        for (uint32_t w = 0;w < o[0];w++) h = h * 31 + o[w];                        // Size, class, fields
+    }
+    return h;
+}
+
+/**
+ * @brief      The text of a Symbol or String, for logging.
+ *
+ * @return     buffer, or NULL if p is neither.
+ */
+char *OMSymbolText(OOP p,char *buffer,int size) {
+    if (OMIsInteger(p) || !_IsValid(p)) return NULL;
+    OOP c = OMClassOf(p);
+    if (c != OOP_CLASS_SYMBOL && c != OOP_CLASS_STRING) return NULL;
+    int n = OMByteLength(p);
+    if (n > size - 1) n = size - 1;
+    for (int i = 0;i < n;i++) buffer[i] = OMFetchByte(p,i);
+    buffer[n] = '\0';
+    return buffer;
+}

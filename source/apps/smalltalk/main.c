@@ -72,6 +72,16 @@ int MAINPROGRAM(void) {
     LOG("Image %s, trace %d",imageName,traceCount);
     _ListStorage();
     _DrawTestPicture();
+    uint32_t start = COMClock();                                                    // Stage 3 : load and check the image
+    if (OMLoadImage(imageName)) {
+        uint32_t loaded = COMClock();
+        int errors = OMCheck(true);
+        uint32_t checked = COMClock();
+        LOG("Image %s : %u objects, %u words, %d errors, checksum %08X",imageName,(unsigned)OMCountObjects(),
+            (unsigned)omMemoryUsed,errors,(unsigned)OMChecksum());
+        LOG("Load %u ms, check %u ms, checksum %u ms",(unsigned)(loaded - start),(unsigned)(checked - loaded),
+            (unsigned)(COMClock() - checked));
+    }
 
     int32_t lastX = -1,lastY = -1,lastButtons = -1;
     int boxX = -1,boxY = -1;

@@ -18,3 +18,4 @@
 #include "hid_module.h"                                                             // Mouse and gamepad
 #include "sound_module.h"                                                           // Sound output
 #include "storage_module.h"                                                         // Files : SD card or USB key
+#include "objmem_module.h"                                                          // Smalltalk object memory

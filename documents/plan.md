@@ -108,10 +108,12 @@ button numbering were all read from the image. **Stage 1 complete.**
       `storage` (and later `control`). Remove what is C65-specific. The
       single include is `stpc.h`. (Escape still quits the PC runtime:
       changed in stage 7, as the image uses Escape.)
-- [~] `apps/smalltalk`: an application that opens the display, reads the
+- [x] `apps/smalltalk`: an application that opens the display, reads the
       keyboard and mouse and lists the storage, on both the PC and the board.
-      Builds for both; runs on the PC (screen checked with `-shot`). Not
-      yet run on the board: it was not connected.
+      PC: screen checked with `-shot`. Board (2026-12-21): uploaded; its log
+      shows the SD card listed and the USB keyboard, mouse and gamepad
+      mounted, with mouse movement reported. The HDMI picture has not been
+      seen by me (only the log).
 - [x] Command line on the PC: `-image <file>`, `-storage <dir>`, `-trace`,
       `-headless`, and `-shot <file> <ms>` (save the screen as a PPM, then
       stop: for tests). No `-scale`: the PC window is resizable and scales.
@@ -121,17 +123,17 @@ picture and the same input echo appear on the PC and on HDMI.
 
 ## Stage 3: object memory and image loader
 
-- [ ] `objmem`: object space and object table in memory, with accessors
+- [x] `objmem`: object space and object table in memory, with accessors
       (fetch and store pointer, word and byte; class; size; the OT bits).
       On the board the object space is in PSRAM; the object table (64K
       words) may go in on-chip SRAM for speed (decided in stage 9 from
       measurements).
-- [ ] Image loader: read the file from storage, fix the word order, build
+- [x] Image loader: read the file from storage, fix the word order, build
       the table.
-- [ ] Integrity check on load: every live OT entry points into object space,
+- [x] Integrity check on load: every live OT entry points into object space,
       every class pointer is a class, every pointer field is a SmallInteger
       or a live OOP.
-- [~] `scripts/stimage.py`, a Python image inspector, written from the
+- [x] `scripts/stimage.py`, a Python image inspector, written from the
       documents: lists classes, their method dictionaries and
       disassembled methods, finds every primitive number used, prints an
       object. Used to confirm the stage-1 documents and to debug later.
@@ -139,6 +141,10 @@ picture and the same input echo appear on the PC and on HDMI.
 **Check:** the image loads and passes the integrity check in both builds;
 the inspector and the C loader agree on object counts and a sample of
 objects.
+**PC: passed (2026-12-21):** 18,391 objects, 0 errors, checksum 92D66263 in
+both the C loader and `stimage.py checksum` (every object's OOP, size,
+class and fields). Board: runs, but `VirtualImage` is not yet on its SD
+card.
 
 ## Stage 4: the interpreter
 
