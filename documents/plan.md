@@ -349,7 +349,8 @@ results as the PC.
       and menus work across it. Any size up to 1280 × 720
       works (it is centred). On the board too (2026-12-21), done through
       `control.py mouse`, `type` and `shot`.
-- [ ] `README.md` and `documents/limits.md`: what works and what does not.
+- [x] `README.md` and `documents/limits.md`: what works and what does not.
+      Done (2026-12-21).
 
 ## Testing
 

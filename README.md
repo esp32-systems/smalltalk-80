@@ -38,7 +38,7 @@ In `source/apps/smalltalk`:
 
 With the board connected, `source/scripts/control.py install` copies
 the image, the sources and `HostFiles.st` to its SD card and starts it.
-`control.py help` lists the other commands: files, typing, mouse,
+`control.py -h` lists the other commands: files, typing, mouse,
 screenshots, reset, and a debugger. It also sets the board's clock.
 
 ## First steps
