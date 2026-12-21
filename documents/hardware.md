@@ -165,6 +165,13 @@ byte are the file (0 Smalltalk-80.sources, 1 Smalltalk-80.changes). Found
 by checking that the text at each position starts with the method's
 selector (`stimage.py source`).
 
+## Board clock
+
+The board has no clock of its own. `control.py` sets it each time it
+connects (the CLOCK command, with the PC's local time), so the image's
+date and time, and its snapshots' dates, are right after any `control.py`
+command. Until then it counts from 1970.
+
 ## System menu
 
 **Print Screen** opens it, over the Smalltalk screen, which stops while it

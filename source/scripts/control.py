@@ -106,6 +106,11 @@ class Link:
                     time.sleep(0.05)                                            # Anything after it : discard.
                     self.buffer = b""
                     self._Receive()
+                    try:                                                        # The board's clock : local time
+                        now = int(time.time()) + time.localtime().tm_gmtoff
+                        self.Command("CLOCK","{0:X}".format(now))
+                    except ControlError:                                        # (Firmware without CLOCK.)
+                        pass
                     return
         raise ControlError("The VM does not answer : is it running (the board, or the runtime with -control) ?")
 

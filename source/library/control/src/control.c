@@ -31,6 +31,8 @@
 //      MKDIR <dir>
 //      MOUSE <x> <y> <buttons>     Move the pointer (Smalltalk screen pixels) and hold the
 //                                  buttons (1 red, 4 yellow, 2 blue)
+//      CLOCK <seconds>             The local time, in seconds since 1970 : sets the board's
+//                                  clock (it has none of its own) ; the PC keeps its own
 //      KEY <usb code>              A key for the system menu (Print Screen 46 opens it)
 //      TYPE <text>                 Type it (up to 255 characters ; wait until STATUS says done)
 //      RESET                       Load the image again and start it
@@ -41,6 +43,7 @@
 //      SHOT <file>                 The display, as a PPM file (1280 x 720) on the storage
 //
 
+#include <sys/time.h>
 #include <string.h>
 #include <ctype.h>
 #include "stpc.h"
@@ -316,6 +319,15 @@ static void _Execute(void) {
         uint32_t x,y,b;
         if (!_Number(1,&x) || !_Number(2,&y) || !_Number(3,&b)) { _Error("arguments",0);return; }
         INPMoveTo(x,y);INPSetButtons(b);_Reply("OK");
+    }
+    else if (strcmp(word,"CLOCK") == 0) {
+        uint32_t s;
+        if (!_Number(1,&s)) { _Error("arguments",0);return; }
+        #ifndef RUNTIME
+        struct timeval tv = { .tv_sec = s,.tv_usec = 0 };
+        settimeofday(&tv,NULL);
+        #endif
+        _Reply("OK");
     }
     else if (strcmp(word,"KEY") == 0) {
         uint32_t k;
