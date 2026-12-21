@@ -625,6 +625,17 @@ static void ioPrimitive(void) {
 }
 
 /**
+ * @brief      Add the objects the primitives hold to the collector's roots.
+ *
+ * @return     The new count.
+ */
+int addPrimitiveRoots(OOP *roots,int n) {
+    OOP held[] = { intDisplayOop,intCursorOop,intInputSemaphore,lowSpaceSemaphore,timerSemaphore };
+    for (int i = 0;i < (int)(sizeof(held) / sizeof(OOP));i++) if (held[i] != 0) roots[n++] = held[i];
+    return n;
+}
+
+/**
  * @brief      The timer (100) : signal its semaphore when its time comes. Called between
  *             runs of bytecodes.
  */

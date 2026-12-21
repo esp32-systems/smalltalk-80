@@ -18,6 +18,9 @@ void INTInitialise(void);                                                       
 int INTRun(uint32_t bytecodes);                                                     // Run : 0 ok, else stopped (INT_STOP_...)
 void INTSetTrace(uint32_t cycles,bool bytecodes);                                   // Trace sends/primitives/returns (trace 3), bytecodes (2)
 uint32_t INTCycles(void);                                                           // Bytecodes run so far
+void INTCollectGarbage(void);                                                       // Collect now (between bytecodes)
+uint32_t INTCollections(void);                                                      // Collections so far
+extern bool intCheckAfterCollect;                                                   // Integrity check after each collection
 
 void INTAsynchronousSignal(uint16_t semaphore);                                     // Signal a Semaphore before the next bytecode
 void INTPostInputWord(uint16_t word);                                               // Queue an input word, signal the input semaphore

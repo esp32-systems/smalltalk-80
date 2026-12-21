@@ -189,15 +189,22 @@ because everything goes through the object table) is simpler and is the
 proposed choice; reference counting is not implemented unless the
 measurements in stage 9 call for it.
 
-- [ ] Allocation from free space, and free OT entries.
-- [ ] Mark from the roots (the special objects, the active context, the
+- [x] Allocation from free space, and free OT entries.
+- [x] Mark from the roots (the special objects, the active context, the
       process scheduler), sweep, compact.
-- [ ] `become:` and the instance enumeration primitives against the
-      collector.
+- [x] `become:` and the instance enumeration primitives against the
+      collector. (`become:` swaps object table entries; enumeration is in
+      OOP order: neither depends on where objects are in object space.)
 
 **Check:** a headless run that allocates heavily (a loop building
 collections) runs for minutes with a stable free space, and the integrity
 check passes after every collection in a debug build.
+**Passed (2026-12-21):** `-headless -gccheck` for two minutes: 3.3 billion
+bytecodes, 41,278 collections, the integrity check after every one with no
+errors, object space between 277K and 460K words used. The collector runs
+between bytecodes when fewer than 128K words or 2,048 OOPs are free; it
+marks contexts only up to their stack pointer and sets the slots above to
+nil. (The image is idling: nothing is drawn yet.) **Stage 5 complete.**
 
 ## Stage 6: display, BitBlt and the cursor
 

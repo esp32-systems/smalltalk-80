@@ -29,6 +29,7 @@ static void _Options(void) {
         char *a = COMArgument(i),*next = (i + 1 < COMArgumentCount()) ? COMArgument(i + 1) : NULL;
         if (strcmp(a,"-image") == 0 && next != NULL) { imageName = next;i++; }
         if (strcmp(a,"-trace") == 0 && next != NULL) { traceCount = atoi(next);i++; }
+        if (strcmp(a,"-gccheck") == 0) intCheckAfterCollect = true;
         if (strcmp(a,"-trace2") == 0 && next != NULL) { traceCount = atoi(next);traceBytecodes = true;i++; }
     }
 }
@@ -101,8 +102,8 @@ int MAINPROGRAM(void) {
             static uint32_t nextReport = 0;
             if (COMClock() >= nextReport) {                                         // Progress, every 5 seconds
                 nextReport = COMClock() + 5000;
-                LOG("%u bytecodes, %u words used, %u objects",(unsigned)INTCycles(),(unsigned)omMemoryUsed,
-                    (unsigned)OMCountObjects());
+                LOG("%u bytecodes, %u words used, %u objects, %u collections",(unsigned)INTCycles(),(unsigned)omMemoryUsed,
+                    (unsigned)omObjectCount,(unsigned)INTCollections());
             }
         }
         uint32_t ms = COMClock() - started;

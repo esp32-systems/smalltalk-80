@@ -592,6 +592,52 @@ static bool commonSelectorPrimitive(void) {
 
 // *******************************************************************************************
 //
+//                                 Garbage collection
+//
+// *******************************************************************************************
+
+#define GC_FREE_WORDS   (128 * 1024)                                                // Collect when less space than this,
+#define GC_FREE_OOPS    (2048)                                                      // or fewer free OOPs.
+
+int addPrimitiveRoots(OOP *roots,int n);
+static uint32_t collections = 0;
+bool intCheckAfterCollect = false;                                                  // Integrity check after each (debug)
+
+/**
+ * @brief      Collect the garbage, between bytecodes. Everything the interpreter holds is
+ *             a root ; the active context's IP and SP are stored first, so the collector
+ *             sees its stack.
+ */
+void INTCollectGarbage(void) {
+    OOP roots[16 + MAX_SEMAPHORES];
+    int n = 0;
+    storeContextRegisters();
+    roots[n++] = activeContext;roots[n++] = homeContext;roots[n++] = method;roots[n++] = receiver;
+    roots[n++] = messageSelector;roots[n++] = newMethod;
+    if (newProcessWaiting) roots[n++] = newProcess;
+    for (int i = 0;i < semaphoreIndex;i++) roots[n++] = semaphoreList[i];
+    n = addPrimitiveRoots(roots,n);
+    OMCollectGarbage(roots,n);
+    collections++;
+    flushMethodCache();                                                             // Freed OOPs may be reused
+    fetchContextRegisters();
+    if (intCheckAfterCollect) {
+        int errors = OMCheck(true);
+        if (errors != 0) { LOG("Collection %u : %d errors",(unsigned)collections,errors);stopReason = INT_STOP_ERROR; }
+    }
+    INTCheckLowSpace();
+}
+
+uint32_t INTCollections(void) {
+    return collections;
+}
+
+static inline bool needCollection(void) {
+    return omMemorySize - omMemoryUsed < GC_FREE_WORDS || OM_MAX_OBJECTS - omObjectCount < GC_FREE_OOPS;
+}
+
+// *******************************************************************************************
+//
 //                                    Running
 //
 // *******************************************************************************************
@@ -613,7 +659,10 @@ void INTInitialise(void) {
  * @return     INT_STOP_NONE, or why it stopped.
  */
 int INTRun(uint32_t bytecodes) {
-    while (bytecodes-- > 0 && stopReason == INT_STOP_NONE) cycle();
+    while (bytecodes-- > 0 && stopReason == INT_STOP_NONE) {
+        if (needCollection()) INTCollectGarbage();
+        cycle();
+    }
     return stopReason;
 }
 

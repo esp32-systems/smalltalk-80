@@ -22,6 +22,7 @@ uint32_t *omLocation = NULL;
 uint8_t *omFlags = NULL;
 uint8_t *omCounts = NULL;
 uint32_t omTableEntries = 0;
+uint32_t omObjectCount = 0;
 
 #define READ_CHUNK  (16384)                                                         // Bytes read at a time
 
@@ -128,6 +129,7 @@ bool OMLoadImage(char *fileName) {
     }
     omFlags[0] = OM_FLAG_FREE;                                                      // OOP 0 is never an object.
     free(table);
+    omObjectCount = OMCountObjects();
     return ok;
 }
 
@@ -252,6 +254,7 @@ OOP OMAllocate(OOP classOop,uint32_t fieldWords,uint8_t flags) {
         }
     }
     freeHint = i + 1;
+    omObjectCount++;
     omFlags[i] = flags;
     omCounts[i] = 1;
     omLocation[i] = omMemoryUsed;
@@ -267,6 +270,7 @@ OOP OMAllocate(OOP classOop,uint32_t fieldWords,uint8_t flags) {
  * @brief      Free an object table entry (the collector, and failed allocations).
  */
 void OMFree(OOP p) {
+    if (!(omFlags[p >> 1] & OM_FLAG_FREE)) omObjectCount--;
     omFlags[p >> 1] = OM_FLAG_FREE;
     omLocation[p >> 1] = 0;omCounts[p >> 1] = 0;
     if ((uint32_t)(p >> 1) < freeHint) freeHint = p >> 1;
