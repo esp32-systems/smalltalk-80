@@ -19,6 +19,7 @@
 
 uint16_t *omMemory = NULL;
 uint32_t omMemoryUsed = 0,omMemorySize = 0;
+void (*omBeforeMove)(void) = NULL;
 uint32_t *omLocation = NULL;
 uint8_t *omFlags = NULL;
 uint8_t *omCounts = NULL;
@@ -85,6 +86,7 @@ static bool _ReadAll(int32_t handle,void *data,uint32_t size) {
  * @return     true if it loaded and its object table is consistent with its object space.
  */
 bool OMLoadImage(char *fileName) {
+    if (omBeforeMove != NULL) omBeforeMove();
     if (!_Allocate()) return false;
     int32_t h = FSOpen(fileName);
     if (h < 0) { LOG("Can't open %s (%d)",fileName,(int)h);return false; }

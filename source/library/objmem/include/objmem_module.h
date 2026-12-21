@@ -111,6 +111,7 @@ bool OMIsValid(OOP p);                                                          
 bool OMSaveImage(char *fileName);                                                   // Write an image (compact first)
 OOP OMGlobalValue(const char *name);
 OOP OMDictionaryAt(OOP dictionary,const char *name);
-void OMExposeAll(OOP classOop);                                                // Smalltalk at: name (0 if none)
-uint32_t OMCollectGarbage(OOP *roots,int count);                                    // Collect : the number freed
+void OMExposeAll(OOP classOop);
+extern void (*omBeforeMove)(void);                                                  // Called before objects move (compaction, loading)                                                // Smalltalk at: name (0 if none)
+uint32_t OMCollectGarbage(OOP *roots,int count,bool compact);                                    // Collect : the number freed
 extern uint32_t omObjectCount;                                                      // Objects in use

@@ -28,6 +28,10 @@ CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 #
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 #
+#       A larger L2 cache in front of the PSRAM (the object memory is there).
+#
+CONFIG_CACHE_L2_CACHE_256KB=y
+#
 #       The board's four USB-A sockets are all on its FE1.1s hub.
 #
 CONFIG_USB_HOST_HUBS_SUPPORTED=y

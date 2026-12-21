@@ -131,6 +131,7 @@ static int _Run(void) {
             LOG("  ms : run %u (collect %u), screen %u, io %u, idle %u ; %u contexts reused",(unsigned)((runMicros - intCollectMicros) / 1000),
                 (unsigned)(intCollectMicros / 1000),(unsigned)(screenMicros / 1000),(unsigned)(ioMicros / 1000),(unsigned)idleTime,
                 (unsigned)intContextsReused);
+            LOG("  screen jobs %u posted, %u done",(unsigned)scrJobsPosted,(unsigned)scrJobsDone);
             intContextsReused = 0;
             idleTime = 0;runMicros = screenMicros = ioMicros = 0;intCollectMicros = 0;
         }
@@ -153,6 +154,7 @@ int MAINPROGRAM(void) {
     while (COMAppRunning()) {
         if (!imageGiven && !reloadSame) imageName = (char *)INTStartImage("VirtualImage");  // Each time : RESET may follow install
         reloadSame = false;
+        SCRWaitIdle();
         DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x404040);                            // Grey : loading
         DSPFlush(0,DSP_HEIGHT);
         SCRRedrawAll();

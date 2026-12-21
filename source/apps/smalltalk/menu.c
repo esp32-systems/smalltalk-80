@@ -144,6 +144,7 @@ static void _Line(uint8_t *fb,int row,const char *s,bool inverse) {
 }
 
 static void _Draw(void) {
+    SCRWaitIdle();                                                                  // (The screen task may be drawing)
     uint8_t *fb = DSPGetFrameBuffer();
     if (fb == NULL) return;
     char line[FS_MAXFILENAMESIZE + 32];

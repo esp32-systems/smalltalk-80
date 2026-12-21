@@ -76,7 +76,7 @@ static int _CompareLocation(const void *a,const void *b) {
  *
  * @return     The number of objects freed.
  */
-uint32_t OMCollectGarbage(OOP *roots,int count) {
+uint32_t OMCollectGarbage(OOP *roots,int count,bool compact) {
     if (markStack == NULL) {
         markStack = malloc(OM_MAX_OBJECTS * sizeof(OOP));
         order = malloc(OM_MAX_OBJECTS * sizeof(OOP));
@@ -110,8 +110,14 @@ uint32_t OMCollectGarbage(OOP *roots,int count) {
         }
     }
     //
-    //      Compact.
+    //      Compact : only when asked (space is short, or for a snapshot). Without it the
+    //      OOPs are freed but not the words : objects are allocated past the end.
     //
+    if (!compact) {
+        while (omTableEntries > 1 && (omFlags[omTableEntries - 1] & OM_FLAG_FREE)) omTableEntries--;
+        return freed;
+    }
+    if (omBeforeMove != NULL) omBeforeMove();                                       // (The screen may be reading)
     qsort(order,live,sizeof(OOP),_CompareLocation);
     uint32_t next = 0;
     for (int i = 0;i < live;i++) {

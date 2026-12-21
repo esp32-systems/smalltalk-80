@@ -647,7 +647,7 @@ bool intCheckAfterCollect = false;                                              
  */
 uint64_t intCollectMicros = 0;                                                      // Time collecting (profile)
 
-void INTCollectGarbage(void) {
+static void collect(bool compact) {
     OOP roots[16 + MAX_SEMAPHORES];
     int n = 0;
     storeContextRegisters();
@@ -658,7 +658,7 @@ void INTCollectGarbage(void) {
     n = addPrimitiveRoots(roots,n);
     freeContextCount[0] = freeContextCount[1] = 0;                                  // (They are garbage now)
     uint64_t start = COMClockMicroseconds();
-    OMCollectGarbage(roots,n);
+    OMCollectGarbage(roots,n,compact);
     intCollectMicros += COMClockMicroseconds() - start;
     collections++;
     flushMethodCache();                                                             // Freed OOPs may be reused
@@ -668,6 +668,13 @@ void INTCollectGarbage(void) {
         if (errors != 0) { LOG("Collection %u : %d errors",(unsigned)collections,errors);stopReason = INT_STOP_ERROR; }
     }
     INTCheckLowSpace();
+}
+
+/**
+ * @brief      Collect the garbage and compact (before a snapshot, and when asked).
+ */
+void INTCollectGarbage(void) {
+    collect(true);
 }
 
 uint32_t INTCollections(void) {
@@ -708,7 +715,7 @@ void INTInitialise(void) {
  */
 int INTRun(uint32_t bytecodes) {
     while (bytecodes-- > 0 && stopReason == INT_STOP_NONE) {
-        if (needCollection()) INTCollectGarbage();
+        if (needCollection()) collect(omMemorySize - omMemoryUsed < 2 * GC_FREE_WORDS);  // Compact only if space is short
         cycle();
     }
     return stopReason;

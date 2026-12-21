@@ -15,5 +15,7 @@
 #include <stdbool.h>
 
 void SCRUpdate(void);                                                               // Draw what has changed, and the cursor
-void SCRRedrawAll(void);                                                            // Draw it all at the next update
+void SCRRedrawAll(void);
+void SCRWaitIdle(void);
+extern volatile uint32_t scrJobsPosted,scrJobsDone;                                                             // Wait until the screen task has finished                                                            // Draw it all at the next update
 void SCRScreenPosition(int *x,int *y,int *w,int *h);                                // Where it is on the display
