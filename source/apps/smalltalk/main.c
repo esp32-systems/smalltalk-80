@@ -126,6 +126,8 @@ int MAINPROGRAM(void) {
     DSPFlush(0,DSP_HEIGHT);
     if (!_LoadImage()) {
         LOG("Can't run %s",imageName);
+        DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0xA00000);                            // Red : no image (the log says why)
+        DSPFlush(0,DSP_HEIGHT);
         _ListStorage();
     } else {
         INTInitialise();

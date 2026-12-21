@@ -149,3 +149,9 @@ Smalltalk-80.changes), and the other 22 bits are the position in it.
 | --- | --- |
 | Snapshot (97) | Writes the image, in the format in image-format.md, to the image's file on the SD card / host directory. |
 | Quit (113) | PC: exit. Board: back to the system menu (stage 10), or restart. |
+
+## Start-up screen
+
+Grey while the image loads; **red** if it cannot be loaded (on the board:
+`VirtualImage` is not in the SD card's root, or is damaged; the serial log
+says which).
