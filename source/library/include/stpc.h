@@ -21,3 +21,4 @@
 #include "objmem_module.h"                                                          // Smalltalk object memory
 #include "interp_module.h"                                                          // Smalltalk interpreter
 #include "bitblt_module.h"                                                          // BitBlt
+#include "screen_module.h"                                                          // Showing the Smalltalk screen

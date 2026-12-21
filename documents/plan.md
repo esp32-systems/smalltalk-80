@@ -208,13 +208,13 @@ nil. (The image is idling: nothing is drawn yet.) **Stage 5 complete.**
 
 ## Stage 6: display, BitBlt and the cursor
 
-- [ ] BitBlt (`copyBits`): all sixteen combination rules, the halftone,
+- [x] BitBlt (`copyBits`): all sixteen combination rules, the halftone,
       clipping, overlap in either direction; and `drawLoopX:Y:` if the
       image uses it as a primitive.
-- [ ] `beDisplay`: the display bitmap is the image's `DisplayScreen`. It is
+- [x] `beDisplay`: the display bitmap is the image's `DisplayScreen`. It is
       copied to the frame buffer, only the changed rectangles, each frame.
-- [ ] `beCursor`: the 16×16 cursor drawn over it, and the cursor position.
-- [ ] The display size: the image's own size first (expected 640×480; to
+- [x] `beCursor`: the 16×16 cursor drawn over it, and the cursor position.
+- [x] The display size: the image's own size first (expected 640×480; to
       be confirmed in stage 1), placed on the 1280×720 HDMI output either
       1:1 centred or scaled. A larger Smalltalk screen (e.g. 1280×720 or
       640×360 at 2×) is an option once the original size works.
@@ -222,6 +222,15 @@ nil. (The image is idling: nothing is drawn yet.) **Stage 5 complete.**
 **Check:** the image's screen appears identically on the PC and the board;
 a set of BitBlt cases (`scripts/bitblt-tests`) gives the same bits as a
 simple reference written in Python from the Blue Book's specification.
+
+**Passed on the PC (2026-12-21):** the image's screen (System Transcript,
+System Workspace, browser, the arrow cursor) is drawn 640×480, 1:1, centred.
+`-bbtest 20000` against `scripts/bbcheck.py` (a pixel-by-pixel reference
+from the book's definition): 20,000 random cases, all sixteen rules,
+halftones, clipping, a third of them within one form (overlap), no
+errors. `drawLoopX:Y:` (primitive 104) is used by the image but optional:
+it fails and the image's own code draws the line (stage 9 may add it).
+The board: waits for `VirtualImage` on its SD card.
 
 ## Stage 7: input and time
 

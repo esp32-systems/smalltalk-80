@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/library)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage objmem interp bitblt)
+foreach(part common display usb keyboard hid sound storage objmem interp bitblt screen)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -93,7 +93,8 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/objmem/src/*.c"
     "${LIBDIR}/interp/src/*.c"
-    "${LIBDIR}/bitblt/src/*.c")
+    "${LIBDIR}/bitblt/src/*.c"
+    "${LIBDIR}/screen/src/*.c")
 list(APPEND SHARED_LIB
     ${LIBDIR}/display/src/draw.c
     ${LIBDIR}/sound/src/beep.c

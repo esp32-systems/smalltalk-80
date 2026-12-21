@@ -20,9 +20,12 @@
  */
 uint32_t INTSecondsSince1901(void) {
     time_t now = time(NULL);
+    #ifdef RUNTIME                                                                  // The PC : its time zone
     struct tm local;
     localtime_r(&now,&local);
-    return (uint32_t)(now + local.tm_gmtoff) + SECONDS_1901_TO_1970;
+    now += local.tm_gmtoff;
+    #endif                                                                          // The board : no time zone (newlib)
+    return (uint32_t)now + SECONDS_1901_TO_1970;
 }
 
 /**
