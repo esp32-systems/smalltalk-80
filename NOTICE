@@ -1,7 +1,7 @@
 Smalltalk-80 emulator
 Copyright (c) 2026 Paul Robson
 
-It is under the GNU General Public License, version 2 or later, which is in LICENSE.
+It is under the MIT License, which is in LICENSE.
 
 There is no Xerox software in it. The Smalltalk-80 image and its sources are Xerox's, and aren't covered by
 this licence : roms.md says where they are, and what is known of their terms.

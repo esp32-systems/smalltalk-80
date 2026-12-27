@@ -20,4 +20,4 @@ On the board it does the image's own benchmarks about 6 times as fast as a Dorad
 
 `documents/components` describes the parts, and `documents/development` how it is worked on.
 
-By Paul Robson and claude.ai. The licence is the GPL, version 2 or later : see [LICENSE](LICENSE), and [NOTICE](NOTICE) for the parts by others.
+By Paul Robson and claude.ai. The licence is MIT : see [LICENSE](LICENSE), and [NOTICE](NOTICE) for the parts by others.
