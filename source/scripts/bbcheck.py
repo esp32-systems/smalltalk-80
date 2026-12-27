@@ -12,6 +12,10 @@
 #
 #       smalltalk-80 -headless -bbtest 20000 > cases.txt ; python3 bbcheck.py cases.txt
 #
+#       Within the destination rectangle, clipped by the clipping rectangle and the form, and where the source's dot is
+#       in the source form, each dot becomes rule(source AND halftone, destination) : chapter 18. The source is read as
+#       it was before the copy, so overlap is nothing special. Row y's halftone is word y mod 16 of its form.
+#
 # *******************************************************************************************
 # *******************************************************************************************
 
