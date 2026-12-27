@@ -9,7 +9,11 @@
 //      The mouse : the pointer is kept on the Smalltalk screen, its position (screen pixels)
 //      sent as X and Y words no more often than the sample interval, and moved when the
 //      image moves the cursor while it is linked. Buttons : left red (130), right yellow
-//      (129), middle blue (128) ; Alt + left is blue too.
+//      (129), middle blue (128). Many mice haven't got a good middle button, so these are blue too :
+//
+//      Alt or Shift + left     For as long as left is down
+//      Turning the wheel       Goes down, and stays down, as a menu is only there while its button is. Left (or any
+//                              button), or turning it again, lets it go, which chooses what is pointed at
 //
 //      The keyboard : the image expects the Alto's undecoded keyboard (each key down and up,
 //      by its unshifted character ; shift, control and lock separate). Shift and control
@@ -48,7 +52,8 @@ static int lastButtons = 0;                                                     
 static bool shiftDown = false,controlDown = false,lockDown = false;
 static bool capsWasDown = false,deleteWasDown = false;
 static OOP sensor = 0;
-static int testButtons = 0;
+static int testButtons = 0,testWheel = 0;
+static bool testShift = false;
 #define TYPED_SIZE  (512)                                                           // Characters typed, not yet sent
 static uint8_t typed[TYPED_SIZE];
 static int typedHead = 0,typedTail = 0;
@@ -82,6 +87,47 @@ static void _Device(int type,int device) {
 //
 // *******************************************************************************************
 
+static bool _IsShift(void) {
+    return testShift || KBDIsUSBKeyDown(KEY_LEFTSHIFT) || KBDIsUSBKeyDown(KEY_RIGHTSHIFT);
+}
+
+#define WHEEL_STILL (300)                                                           // Turned again after this long is another turn
+#define WHEEL_AWAY  (1000)                                                          // Not asked for this long : it was the system menu's
+
+/**
+ * @brief      The buttons, with those that stand for the middle one.
+ *
+ * @param[in]  hb    The mouse's : 1 left, 2 middle, 4 right
+ *
+ * @return     Red 4, yellow 2, blue 1
+ */
+static int _Buttons(int hb) {
+    static bool wasLeft = false,leftIsBlue = false;
+    static bool isHeld = false,isIgnored = false;                                   // By the wheel ; the button that let it go
+    static int32_t lastWheel = 0;
+    static uint32_t turnedAt = 0,askedAt = 0;
+    uint32_t now = INTMilliseconds();
+    int32_t wheel = HIDGetMouseWheel() + testWheel;
+    if (now - askedAt > WHEEL_AWAY) lastWheel = wheel;
+    askedAt = now;
+    if (wheel != lastWheel) {
+        if (now - turnedAt > WHEEL_STILL && hb == 0) isHeld = !isHeld;              // (However far it is turned at once)
+        lastWheel = wheel;turnedAt = now;
+    }
+    if (isHeld && hb != 0) { isHeld = false;isIgnored = true; }                     // This click only lets go
+    if (hb == 0) isIgnored = false;
+    if (isIgnored) hb = 0;
+    bool left = (hb & 1) != 0;                                                      // What was down with it when it went down
+    if (left && !wasLeft) leftIsBlue = KBDIsUSBKeyDown(KEY_LEFTALT) || KBDIsUSBKeyDown(KEY_RIGHTALT) ||
+                                       _IsShift();
+    wasLeft = left;
+    int buttons = isHeld ? 1 : 0;
+    if (left) buttons |= leftIsBlue ? 1 : 4;                                        // Left : red, or blue
+    if (hb & 4) buttons |= 2;                                                       // Right : yellow
+    if (hb & 2) buttons |= 1;                                                       // Middle : blue
+    return buttons;
+}
+
 static void _UpdateMouse(void) {
     int sx,sy,sw,sh;
     SCRScreenPosition(&sx,&sy,&sw,&sh);
@@ -110,11 +156,7 @@ static void _UpdateMouse(void) {
         INTPostInputWord(WORD(MOUSE_Y,y));
         lastX = x;lastY = y;
     }
-    bool alt = KBDIsUSBKeyDown(KEY_LEFTALT) || KBDIsUSBKeyDown(KEY_RIGHTALT);
-    int buttons = 0;
-    if (hb & 1) buttons |= alt ? 1 : 4;                                             // Left : red (blue with Alt)
-    if (hb & 4) buttons |= 2;                                                       // Right : yellow
-    if (hb & 2) buttons |= 1;                                                       // Middle : blue
+    int buttons = _Buttons(hb);
     static const int device[3] = { BLUE,YELLOW,RED };                               // Bits 0,1,2
     for (int b = 0;b < 3;b++) {
         int m = 1 << b;
@@ -181,8 +223,7 @@ static void _Queue(int c) {
 }
 
 static void _UpdateKeyboard(void) {
-    bool shift = KBDIsUSBKeyDown(KEY_LEFTSHIFT) || KBDIsUSBKeyDown(KEY_RIGHTSHIFT);
-    _Shift(shift);
+    _Shift(_IsShift());
     bool control = KBDIsUSBKeyDown(KEY_LEFTCTRL) || KBDIsUSBKeyDown(KEY_RIGHTCTRL);
     if (control != controlDown) { _Device(control ? DOWN : UP,CONTROL);controlDown = control; }
     bool caps = KBDIsUSBKeyDown(KEY_CAPSLOCK);                                      // Lock : toggled
@@ -226,6 +267,14 @@ void INPMoveTo(int x,int y) {
 
 void INPSetButtons(int buttons) {
     testButtons = buttons;
+}
+
+void INPHoldShift(bool down) {
+    testShift = down;
+}
+
+void INPTurnWheel(int clicks) {
+    testWheel += clicks;
 }
 
 void INPType(const char *text) {

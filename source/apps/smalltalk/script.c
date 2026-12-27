@@ -7,6 +7,8 @@
 //                      wait <ms>           let the image run
 //                      move <x> <y>        the pointer, in Smalltalk screen pixels
 //                      press red|yellow|blue / release
+//                      wheel <clicks>      turn it
+//                      shift down|up
 //                      type <text>         the rest of the line ; \n is return
 //                      shot <file>         the display, as a PPM
 //                      key <name>          a key for the system menu : sysrq up down
@@ -63,6 +65,8 @@ bool SCRIPTUpdate(void) {
         if (strcmp(line,"move") == 0) { int x = 0,y = 0;sscanf(arg,"%d %d",&x,&y);INPMoveTo(x,y); }
         if (strcmp(line,"press") == 0) INPSetButtons(strcmp(arg,"red") == 0 ? 1 : strcmp(arg,"yellow") == 0 ? 4 : 2);
         if (strcmp(line,"release") == 0) INPSetButtons(0);
+        if (strcmp(line,"shift") == 0) INPHoldShift(strcmp(arg,"down") == 0);
+        if (strcmp(line,"wheel") == 0) INPTurnWheel(atoi(arg));
         if (strcmp(line,"type") == 0) INPType(arg);
         if (strcmp(line,"shot") == 0) _Shot(arg);
         if (strcmp(line,"key") == 0) {

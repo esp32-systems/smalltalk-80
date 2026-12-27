@@ -27,7 +27,7 @@ one runs on the other unchanged.
   copied. Where an outside source settled a question, say so in a comment
   with the reference, not the code.
 - **Reference material** (books, PDFs, the Xerox distribution, outside source
-  trees) is kept outside the tree, in `/aux/claude/smalltalk-sources/`, as in
+  trees) is kept outside the tree, in `/aux/systems/waiting/smalltalk-sources/`, as in
   `p-system-sources`. Only what the build needs (the image, the sources file)
   is copied into `source/runtime/storage`.
 - **One step at a time:** nothing is downloaded, researched or built until
@@ -63,7 +63,7 @@ smalltalk/
 
 ## Stage 1: specification
 
-- [x] Collect the references into `/aux/claude/smalltalk-sources/` and list
+- [x] Collect the references into `/aux/systems/waiting/smalltalk-sources/` and list
       them in `documents/references.md`:
   - the Blue Book, *Smalltalk-80: The Language and its Implementation*
     (Goldberg and Robson, 1983), Part Four: the formal specification of the
@@ -371,8 +371,9 @@ results as the PC.
 - On HDMI: 1:1 centred, or ×1.5 to fill the height? (hardware.md, Display)
 Settled:
 
-- Mouse (stage 7): left red, right yellow, middle blue; Alt + left is
-  blue too (hardware.md, Mouse).
+- Mouse (stage 7): left red, right yellow, middle blue; Alt or Shift + left
+  is blue too, and so is turning the wheel, which holds it (hardware.md,
+  Mouse).
 - Files (stage 8): classes and primitives of our own, `HostFiles.st` on
   primitives 150-159 (primitives.md, Files).
 

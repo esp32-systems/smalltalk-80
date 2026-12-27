@@ -58,7 +58,12 @@ screenshots, reset, and a debugger. It also sets the board's clock.
    then save to keep it.
 
 The mouse buttons are left (red, select), right (yellow, the text menu)
-and middle (blue, the window menu). Alt + left is blue too.
+and middle (blue, the window menu). Without a good middle button, either :
+
+- **Shift + left** (or Alt + left) : hold it as you would the middle one.
+- **Turn the wheel.** The menu opens and stays. Point at a command, then
+  click left, or turn the wheel again, to choose it.
+
 **Print Screen** opens the system menu: choose an image, save, reset.
 
 ## Documents

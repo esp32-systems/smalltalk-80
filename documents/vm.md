@@ -2,7 +2,7 @@
 
 What the interpreter must do to run the Xerox image. The source is the Blue
 Book, Part Four (chapters 27-29), via the keyed-in sources in
-`/aux/claude/smalltalk-sources/blue-book-src/VMsrc/`; the file format and
+`/aux/systems/waiting/smalltalk-sources/blue-book-src/VMsrc/`; the file format and
 the fixed OOPs are in image-format.md, the primitives in primitives.md.
 "Bit 0" is the most significant bit, as in the book.
 

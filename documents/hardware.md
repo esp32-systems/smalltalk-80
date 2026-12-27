@@ -56,7 +56,10 @@ yellow as 2 and blue as 1.
 | Yellow | Text and contents menu | 129 | Right |
 | Blue | Window menu | 128 | Middle (wheel click) |
 
-With no middle button: Alt + left is blue (open question in plan.md).
+With no middle button: Alt or Shift + left is blue, by what is down when left
+goes down. Turning the wheel presses blue and holds it, as a menu is only
+there while its button is down; any button, or turning it again after 0.3s,
+lets it go.
 
 Mouse position: input words of types 1 and 2 (primitives.md), in screen
 pixels, origin top left; no more often than the sample interval (94).

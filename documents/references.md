@@ -1,6 +1,6 @@
 # References
 
-Everything here is kept outside the tree, in `/aux/claude/smalltalk-sources/`.
+Everything here is kept outside the tree, in `/aux/systems/waiting/smalltalk-sources/`.
 Outside material is reference only: read, and used to check results, never
 copied into the project (see plan.md, Rules).
 
@@ -33,7 +33,7 @@ The manual (p. 3) says it "is furnished under a license and may not be
 used, copied, disclosed and/or distributed except in accordance with the
 terms of said license". Wolczko has published it since 2006, but no
 redistribution terms are given, so the image and sources are not put into this project's git
-repository; the build copies them from `/aux/claude/smalltalk-sources/`
+repository; the build copies them from `/aux/systems/waiting/smalltalk-sources/`
 into the runtime storage, which git ignores.
 
 ## Outside implementations (reference only)
