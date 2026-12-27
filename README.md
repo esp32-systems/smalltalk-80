@@ -70,6 +70,7 @@ and middle (blue, the window menu). Without a good middle button, either :
 
 | | |
 | --- | --- |
+| `documents/usage.md` | The mouse, the size of the screen, and saving. |
 | `documents/plan.md` | The plan, stage by stage, with what passed. |
 | `documents/hardware.md` | The display, keyboard, mouse, clocks, files, menu. |
 | `documents/primitives.md` | The primitives, including the host files (150-160). |

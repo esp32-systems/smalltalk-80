@@ -12,7 +12,8 @@ What does not work, or works only so far, and the known problems.
   `/` or `\`. The image's own Alto disk code (`AltoFile`, primitives 128
   and 135) is not supported.
 - **HostFiles.st must be filed in once** (README, First steps), then
-  saved. The original `VirtualImage` stays unchanged.
+  saved. After that the original `VirtualImage` stays unchanged; a save
+  before it writes over `VirtualImage`.
 - **Floats** are IEEE single precision, as the image expects.
 - **The display** is one bit per pixel, at most 1280 × 720, shown 1:1 and
   centred.
