@@ -17,6 +17,27 @@ static SDL_Surface *frameSurface = NULL;                                        
 /**
  * @brief      Start the display : the frame buffer, all black.
  */
+void DSPSetRefresh(int hertz) { }                                                   // (The PC's own display is as it is.)
+int DSPGetRefresh(void) { return 60; }
+bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }
+
+/**
+ * @brief      Change its size, and the window's : here that can be done at any time. Nothing can be drawing.
+ */
+bool DSPSetMode(int width,int height) {
+    if (width == DSP_WIDTH && height == DSP_HEIGHT) return true;
+    if (width <= 0 || width > DSP_MOST_WIDTH || height <= 0) return false;
+    const bool wasStarted = frameBuffer != NULL;
+    dspMode.width = width;dspMode.height = height;
+    if (wasStarted) {
+        SDL_DestroySurface(frameSurface);free(frameBuffer);
+        frameSurface = NULL;frameBuffer = NULL;
+        DSPInitialise();
+    }
+    SYSSetWindowSize(width,height);
+    return true;
+}
+
 void DSPInitialise(void) {
     if (frameBuffer != NULL) return;
     frameBuffer = calloc(DSP_STRIDE * DSP_HEIGHT,1);
@@ -45,7 +66,7 @@ void DSPFlush(int y,int lines) {
  * @return     A row to build, for DSPRowOutput() : here, always the same one.
  */
 uint8_t *DSPRowBuffer(void) {
-    static uint8_t row[DSP_STRIDE];
+    static uint8_t row[DSP_MOST_WIDTH * DSP_BYTES_PER_PIXEL];
     return row;
 }
 

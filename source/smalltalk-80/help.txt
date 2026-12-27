@@ -1,0 +1,15 @@
+  -image <file>     an image on the storage. Without it, the one used last, or VirtualImage
+  -load <file>      one from the PC. Its directory is the storage then
+  -speed 0          flat out, by a clock of its own
+  -frames <n>       run for n frames, 60 a second, then close
+  -screenshot <f>   save the display (a PPM file) when it closes
+  -type <text>      type this : \n is Return, \e Escape, \p a second's wait
+  -script <file>    drive it from a test script (script.c)
+  -trace <n>        run n bytecodes, printing sends, primitives and returns as Xerox's trace 3
+  -trace2 <n>       the same, with each bytecode's number too (as trace 2)
+  -bbtest <n>       print n random BitBlt cases and their results (scripts/bbcheck.py)
+  -gccheck          check the whole object memory after every garbage collection
+  -report           what it did, when it closes
+
+Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape loads the image again. SHIFT or ALT
+and the left button, or turning the wheel, is the mouse's middle button.

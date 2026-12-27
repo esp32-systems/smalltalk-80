@@ -74,6 +74,13 @@ void COMUpdate(void) {
 }
 
 /**
+ * @brief      The tasks' times : the runtime has none.
+ */
+int COMGetTaskTimes(COMTASKTIME *times,int max) {
+    return 0;
+}
+
+/**
  * @brief      Print string on debug log.
  *
  * @param      format     Format string
@@ -154,3 +161,9 @@ char *COMArgument(int n) {
     return (n >= 0 && n < argumentCount) ? arguments[n] : NULL;
 }
 
+//
+//      There is no second core : the caller does the work.
+//
+bool COMStartWorker(void (*work)(void)) { return false; }
+void COMWakeWorker(void) { }
+void COMFinishWorker(void) { }

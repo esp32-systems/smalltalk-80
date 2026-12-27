@@ -1,7 +1,0 @@
-  -image <file>    the virtual image to run, on the storage (default : the last snapshot,
-                   named in the file lastimage, else VirtualImage)
-  -trace <n>       run n bytecodes, tracing sends, primitives and returns as Xerox's trace 3
-  -trace2 <n>      the same, with each bytecode's number too (as trace 2)
-  -bbtest <n>      print n random BitBlt cases and their results (scripts/bbcheck.py)
-  -script <file>   drive the image from a test script (script.c)
-  -gccheck         check the whole object memory after every garbage collection

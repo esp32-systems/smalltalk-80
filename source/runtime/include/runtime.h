@@ -17,7 +17,6 @@
 #include "common_module.h"
 #include "usb_module.h"
 #include "display_module.h"
-#include "sound_module.h"
 #include "storage_module.h"
 
 #include <SDL3/SDL.h>
@@ -28,12 +27,14 @@
 
 #define __in_flash()
 
-void SYSOpen(bool muteSound,bool headless);
+void SYSOpen(bool headless);
+void SYSSetWindowSize(int width,int height);
 bool SERListen(int port);
 bool SERListenUart(int port);
 void SYSSetArguments(int argc,char *argv[]);                                        // For COMArgument()                                                           // -control : the serial link is TCP
 int SYSPollUpdate(void);
 void SYSClose(void);
+bool SYSUseDirectoryOf(const char *file,char *name,int size);                       // The storage is where this file is : its name there
 void SYSRectangle(SDL_Rect *rc,int colour);
 SDL_Surface *SYSGetSurface(void);
 
@@ -51,15 +52,9 @@ void FSCDInitialise(void);
 char *FSCDMapCurrentName(char *name);
 extern const char *storageDirectory;                                                // The storage (SD card) : -storage, or the current directory.
 bool FSProcessFileName(char **pFileName);
+bool FSProcessNewName(char **pFileName);                                            // The last part is as given.
+void FSMakeShortName(const char *directory,const char *name,char *shortName);
 int32_t FSAllocateRecord(bool isDirectory);
 void FSFreeRecord(int32_t handle);
 
 #define CHECKFSAVAILABLE() {}
-
-void SOUNDOpen(void);
-void SOUNDClose(void);
-extern bool soundMuted;                                                             // SYSOpen() muted the sound.
-void SOUNDPlay(void);
-void SOUNDStop(void);
-void _SNDBeepMix(int16_t *left,int16_t *right);                                     // Add the beep to a sample (beep.c).
-void _SNDSampleMix(int16_t *left,int16_t *right);                                   // Add the samples playing (sample.c).

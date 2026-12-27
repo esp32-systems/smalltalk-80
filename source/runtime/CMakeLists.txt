@@ -10,12 +10,12 @@
 # *******************************************************************************************
 #
 #       The runtime replaces the library's low level parts (the hardware : common, display,
-#       usb, sound output and storage) with its own, in source/, and uses the rest of the
+#       usb and storage) with its own, in source/, and uses the rest of the
 #       library as it is. To add a part that is the same on both, add its include directory
 #       and its sources below.
 #
 cmake_minimum_required(VERSION 3.13)
-project(runtime)
+project(runtime C)
 
 if (NOT CMAKE_BUILD_TYPE)                                                           # Optimised, unless asked otherwise
     set(CMAKE_BUILD_TYPE Release)                                                   # (-DCMAKE_BUILD_TYPE=Debug).
@@ -49,9 +49,9 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 #       Include directories : the runtime's, and each part's.
 #
 include_directories(include)
-set(LIBDIR ${ROOTDIR}/library)
+set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage objmem interp bitblt screen input control)
+foreach(part common display usb keyboard hid storage objmem interp bitblt screen input smalltalk control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -63,6 +63,7 @@ file(GLOB_RECURSE RUNTIME_SOURCES "source/*.c")
 file(GLOB APP_TOP_SOURCES "${APPDIR}/*.[csS]")
 file(GLOB_RECURSE APP_SOURCES "${APPDIR}/app/*.[csS]")
 include_directories(${APPDIR}/include)
+include_directories(${LIBDIR}/smalltalk/debugger)
 #
 #       An application that needs more than its own directory (as its CMakeLists.txt does on
 #       the board) has a runtime.cmake, which adds them to APP_SOURCES and include_directories.
@@ -89,6 +90,7 @@ configure_file(${CMAKE_BINARY_DIR}/apphelp.h.new ${CMAKE_BINARY_DIR}/generated/a
 include_directories(${CMAKE_BINARY_DIR}/generated)
 
 file(GLOB_RECURSE SHARED_LIB
+    "${LIBDIR}/common/src/font.c"
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/objmem/src/*.c"
@@ -96,16 +98,19 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/bitblt/src/*.c"
     "${LIBDIR}/screen/src/*.c"
     "${LIBDIR}/input/src/*.c"
+    "${LIBDIR}/smalltalk/src/*.c"
     "${LIBDIR}/control/src/*.c")
+if (CPU_DEBUGGER)
+    file(GLOB debugger_sources "${LIBDIR}/smalltalk/debugger/*.c")
+    list(APPEND SHARED_LIB ${debugger_sources})
+endif()
 list(APPEND SHARED_LIB
     ${LIBDIR}/display/src/draw.c
-    ${LIBDIR}/sound/src/beep.c
-    ${LIBDIR}/sound/src/sample.c
     ${LIBDIR}/storage/src/fileio/changedir.c)
 
 #
 #       The library parts are a static library, as they are on the board : an application
-#       gets only the parts it uses.
+#       gets only the parts it uses (the tests have no machine).
 #
 add_library(shared STATIC ${SHARED_LIB})
 #

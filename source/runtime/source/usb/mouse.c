@@ -10,6 +10,7 @@
 // *******************************************************************************************
 
 #include "runtime.h"
+#include "hid_module.h"
 
 static bool hasMousePacket = false;
 static int lastX,lastY;
@@ -25,10 +26,14 @@ void SYSUpdateMouse(int wheel) {
     float fx,fy;
 
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(&fx,&fy);                      // Converted to absolute position
-    int x = (int)fx,y = (int)fy;                                                    // SDL3 gives the position as floats.
+    int width = DSP_WIDTH,height = DSP_HEIGHT;                                      // The window can be another size.
+    SDL_Window *window = SDL_GetMouseFocus();
+    if (window != NULL) SDL_GetWindowSize(window,&width,&height);
+    int x = (int)(fx * DSP_WIDTH / width),y = (int)(fy * DSP_HEIGHT / height);      // SDL3 gives the position as floats.
     if (!hasMousePacket) {                                                          // First time, no movement : start from here.
         lastX = x;lastY = y;hasMousePacket = true;
     }
+    HIDSetPointer(x,y);
     int dx = x - lastX;                                                             // Convert back to an offset.
     int dy = y - lastY;
     for (int i = 0;i < 9;i++) packet[i] = 0;                                        // Erase the packet data.

@@ -10,6 +10,9 @@
 // *******************************************************************************************
 
 #include <runtime.h>
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
 
 static SDL_Window *mainWindow = NULL;
 static SDL_Surface *mainSurface = NULL;
@@ -20,32 +23,29 @@ static int startTime = 0,endTime = 0,frameCount = 0;
 #define GREEN(x) ((((x) >> 4) & 0xF) * 17)
 #define BLUE(x) ((((x) >> 0) & 0xF) * 17)
 
-bool soundMuted = false;                                                            // SYSOpen() muted the sound : it stays off.
-static bool headless = false;                                                       // -headless : no window, no sound.
+static bool headless = false;                                                       // -headless : no window.
 
 /**
  * @brief      Open the main window and start everything off
  *
- * @param[in]  muteSound  Mute sound on simulator
- * @param[in]  isHeadless No window, keyboard, mouse, gamepads or sound (-headless) : the
- *                        display is still emulated a frame at a time, but not drawn. For
- *                        tests, which end with JMP $FFFF, run without a display.
+ * @param[in]  isHeadless No window, keyboard, mouse or gamepads (-headless) : the display is still emulated a frame at a
+ *                        time, but not drawn.
  */
-void SYSOpen(bool muteSound,bool isHeadless) {
+void SYSOpen(bool isHeadless) {
     headless = isHeadless;
-    soundMuted = muteSound || headless;
     if (headless) {
-        if (!SDL_Init(0)) {                                                         // Only SDL's clock is used.
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS,"1");                               // Ctrl-C and kill still stop it.
+        if (!SDL_Init(0)) {
             exit(printf( "SDL could not initialize! SDL_Error: %s\n", SDL_GetError()));
         }
         startTime = COMClock();
         return;
     }
 
-    if (!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMEPAD))    {              // Try to initialise SDL Video and Audio
+    if (!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMEPAD))    {             // Try to initialise SDL
         exit(printf( "SDL could not initialize! SDL_Error: %s\n", SDL_GetError()));
     }
-    mainWindow = SDL_CreateWindow("Smalltalk-80",                             // Try to create a window,
+    mainWindow = SDL_CreateWindow("Smalltalk-80",                                      // Try to create a window,
                             DSP_WIDTH,DSP_HEIGHT,SDL_WINDOW_RESIZABLE);             // the size of the display.
     if (mainWindow == NULL) {
         exit(printf( "Window could not be created! SDL_Error: %s\n", SDL_GetError() ));
@@ -54,13 +54,12 @@ void SYSOpen(bool muteSound,bool isHeadless) {
     mainSurface = SDL_GetWindowSurface(mainWindow);                                 // Get a surface to draw on.
     DSPInitialise();                                                                // The frame buffer.
 
-    SOUNDOpen();                                                                    // Open the sound device,
-    if (!muteSound) SOUNDPlay();                                                    // and start it.
-
     SDL_HideCursor();                                                               // Hide mouse cursor
     startTime = COMClock();
 }
 
+
+void SYSSetWindowSize(int width,int height) { if (mainWindow != NULL) SDL_SetWindowSize(mainWindow,width,height); }
 
 static int isRunning = -1;                                                          // Is app running
 
@@ -77,11 +76,10 @@ int SYSPollUpdate(void) {
     }
     SDL_Event event;
     while (SDL_PollEvent(&event)) {                                                 // While events in event queue.
-        // (Escape is a Smalltalk key : close the window, or Alt+F4, to quit.)
         if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) {   // Handle other keys, which may go up or down.
             KBDProcessEvent(event.key.scancode,SDL_GetModState(),event.type == SDL_EVENT_KEY_DOWN);
         }
-        if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN   // Mouse button/position update
+        if (event.type == SDL_EVENT_MOUSE_MOTION || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN // Mouse button/position update
                                                         || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
             SYSUpdateMouse(0);
         }
@@ -110,8 +108,6 @@ int SYSPollUpdate(void) {
 void SYSClose(void) {
     endTime = COMClock();
     if (mainWindow != NULL) SDL_DestroyWindow(mainWindow);                          // Destroy working window
-    SOUNDStop();                                                                    // Shut audio up.
-    SOUNDClose();
     SDL_Quit();                                                                     // Exit SDL.
     printf("Frame Rate %.2f\n",frameCount/((endTime-startTime)/1000.0));
 }
@@ -137,4 +133,16 @@ void SYSRectangle(SDL_Rect *rc,int colour) {
     SDL_FillSurfaceRect(mainSurface,rc,SDL_MapSurfaceRGB(mainSurface,RED(colour),GREEN(colour),BLUE(colour)));
 }
 
+/**
+ * @brief      The PC's clipboard, as text.
+ *
+ * @return     It, malloced, or NULL if there is none.
+ */
+char *SYSGetClipboard(void) {
+    if (headless || !SDL_HasClipboardText()) return NULL;
+    char *text = SDL_GetClipboardText(),*copy = (text == NULL) ? NULL : strdup(text);
+    SDL_free(text);
+    return copy;
+}
 
+void SYSSetClipboard(const char *text) { if (!headless) SDL_SetClipboardText(text); }
