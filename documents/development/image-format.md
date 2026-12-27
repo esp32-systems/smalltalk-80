@@ -1,7 +1,7 @@
 # The Xerox Virtual Image: File Format
 
 Describes `VirtualImage` from the Xerox Version 2 distribution (see
-references.md). Words are 16 bits, **big-endian**. "Bit 0" below is the
+sources.md). Words are 16 bits, **big-endian**. "Bit 0" below is the
 Blue Book's numbering: the most significant bit (the book numbers bits
 0-15 from the high end).
 

@@ -3,7 +3,7 @@
 //
 //      Name :      interp_module.h
 //      Purpose :   Smalltalk-80 interpreter : bytecodes, sends, contexts, processes,
-//                  primitives (documents/vm.md, documents/primitives.md).
+//                  primitives (documents/development/vm.md, primitives.md).
 //      Date :      21st December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //

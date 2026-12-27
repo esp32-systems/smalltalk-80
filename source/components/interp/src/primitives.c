@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      primitives.c
-//      Purpose :   Smalltalk-80 primitives (documents/primitives.md). Written from the Blue
+//      Purpose :   Smalltalk-80 primitives (documents/development/primitives.md). Written from the Blue
 //                  Book, chapter 29, and its errata (vm.md). A primitive that fails leaves
 //                  the stack as it found it and clears success.
 //      Date :      21st December 2026

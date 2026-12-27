@@ -6,7 +6,7 @@
 //      Date :      21st December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
-//      documents/image-format.md describes the file and the object table ; documents/vm.md
+//      documents/development/image-format.md describes the file and the object table ; vm.md
 //      the objects. Object space is held as 16-bit words in the host's order (both the PC
 //      and the ESP32-P4 are little-endian). Byte objects keep their bytes in the file's
 //      order (high byte of each word first), so byte n of an object is host byte (n ^ 1) of

@@ -11,7 +11,7 @@
 #
 #       Every part in LIBRARY_PARTS has an include directory (its interface) and a src
 #       directory, every .c, .s or .S file of which (at any depth) is built. An application
-#       requires the component ("REQUIRES components") and includes oberon.h.
+#       requires the component ("REQUIRES components") and includes stpc.h.
 #
 # *******************************************************************************************
 

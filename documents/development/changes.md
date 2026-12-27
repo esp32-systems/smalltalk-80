@@ -1,0 +1,18 @@
+# Changes
+
+It isn't released yet.
+
+## 27th December 2026
+
+- **The emulator's own menu, settings and debugger are those of the other emulators**, and so are `control.py` and the options for running it with no window. Scroll Lock is the debugger, and Ctrl-Escape loads the image again.
+- **`VirtualImage` is never written over.** A save goes to `snapshot.im` instead, and files with that name can't be changed from Smalltalk.
+- **With no image, or a bad one, it says so**, with the files that are needed. It was a red screen.
+- Files go in `/smalltalk-80` on the card. Those at the top are still found. `lastimage` isn't used any more : the settings have the name.
+- `getroms.py` fetches Xerox's files.
+- `control.py clock` tells the board the time. It was done each time that `control.py` was used.
+- Tests that need nothing of Xerox's, and GitHub builds it.
+- Shift and the left button, and turning the wheel, are the middle button.
+
+## 21st and 22nd December 2026
+
+- The first version : `plans.md`.

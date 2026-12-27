@@ -1,9 +1,9 @@
 # The Machine, as the Image Sees It
 
 What the VM provides to the Xerox image: the display, cursor, mouse,
-keyboard, clocks and files. The board itself (the ESP32-P4-PC: HDMI, USB,
-SD card) is as `/aux/claude/c65-emulator/documents/hardware.md` describes;
-the PC version uses an SDL3 window and a directory for the SD card.
+keyboard, clocks and files. The board is an Olimex ESP32-P4-PC, with HDMI,
+USB and an SD card. The PC version uses an SDL3 window, and a directory for
+the SD card.
 
 Sources: the Blue Book pp. 647-653 (primitives.md), the Xerox manual
 (`smalltalk-sources/ocr/manual.txt`, including its errata), and the image's
@@ -32,8 +32,6 @@ Smalltalk, up to the whole 1280 × 720 (do it in any text pane):
 The VM follows the Display's size (and its object) each frame, centres it,
 and keeps the mouse within it. Back to the original with
 `DisplayScreen displayExtent: 640@480`. Save the image to keep the size.
-
-The PC window shows the Smalltalk screen at a whole-number scale.
 
 ## Cursor
 
@@ -123,7 +121,9 @@ loads, so a changed map in a saved image still works.
 | Timer (100) | Signals a semaphore at a millisecond clock value. |
 
 Both clocks are written into 4-byte LargePositiveIntegers, least
-significant byte first.
+significant byte first. At speed 0 the millisecond clock and the timer are the
+VM's own: 1 ms for each 5,000 bytecodes, and on to the next frame or timer
+when the image is idle. So a run is the same each time.
 
 **Time zone.** The image's `Time class>>currentTime:` treats the seconds
 clock as GMT and applies a zone of its own, its literal 4: a
@@ -143,10 +143,9 @@ None in the unmodified image (primitives.md, Files): the only file code is
 globals `Disk` and `SourceFiles` are nil, so methods are decompiled when
 browsed.
 
-**Host files.** `HostFiles.st` (in `source/smalltalk`, copied to the
-storage by the PC build and by `control.py install`) adds files on the
-storage: the SD card's top directory on the board, `source/runtime/storage`
-on the PC. To file it in, type this into a browser's code pane or a
+**Host files.** `HostFiles.st` (in `source/image`) adds files on the
+storage: those in the image's own directory, `/smalltalk-80` on the SD card.
+To file it in, type this into a browser's code pane or a
 workspace, select it, and choose **do it**:
 
     String class compile: 'fromHostFile: aName <primitive: 158> ^nil' classified: 'host files'. (ReadWriteStream with: (String perform: #fromHostFile: with: 'HostFiles.st')) reset; fileIn
@@ -170,30 +169,15 @@ selector (`stimage.py source`).
 
 ## Board clock
 
-The board has no clock of its own. `control.py` sets it each time it
-connects (the CLOCK command, with the PC's local time), so the image's
-date and time, and its snapshots' dates, are right after any `control.py`
-command. Until then it counts from 1970.
-
-## System menu
-
-**Print Screen** opens it, over the Smalltalk screen, which stops while it
-is open. It lists the images on the storage (`VirtualImage` and `*.im`).
-Up and down choose; **Return** starts the image chosen (the VM starts from
-it from then on, through `lastimage`); **S** has the image save itself
-(as the screen menu's save; needs HostFiles.st), to its own `.im` or to
-`snapshot.im`; **R** loads the running image again; **Print Screen**,
-**Escape** or **Backspace** close it.
+The board has no clock of its own, and counts from 1970. `control.py clock`
+tells it the PC's local time.
 
 ## Snapshot and quit
 
 | | |
 | --- | --- |
-| Snapshot (97) | Writes the image, in the format in image-format.md, to the file the image names (`save` : `<name>.im`), else the file it was loaded from; records the name in `lastimage`, which the VM starts from next time (primitives.md, Files). |
-| Quit (113) | PC: exit. Board: back to the system menu (stage 10), or restart. |
+| Snapshot (97) | Writes the image, in the format in image-format.md, to the file the image names (`save` : `<name>.im`), else the file it was loaded from. Never to `VirtualImage`: that goes to `snapshot.im`. The settings then have its name, and it is started next time. |
+| Quit (113) | PC: the program ends. Board: the menu opens. |
 
-## Start-up screen
-
-Grey while the image loads; **red** if it cannot be loaded (on the board:
-`VirtualImage` is not in the SD card's root, or is damaged; the serial log
-says which).
+Primitives 150-159 don't write, make, shorten, rename or delete `VirtualImage`
+either: they fail, and the image shows its usual error.

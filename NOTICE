@@ -1,48 +1,12 @@
-Oberon emulator
+Smalltalk-80 emulator
 Copyright (c) 2026 Paul Robson
 
-It is under the MIT License, which is in LICENSE. It has parts by others, under their own licences :
+It is under the GNU General Public License, version 2 or later, which is in LICENSE.
 
-    Project Oberon : its ROM, and nearly all the files on the disk (both are in the program). By Niklaus
-    Wirth, Juerg Gutknecht and Paul Reed :
+There is no Xerox software in it. The Smalltalk-80 image and its sources are Xerox's, and aren't covered by
+this licence : roms.md says where they are, and what is known of their terms.
 
-        Project Oberon, Revised Edition 2013
-
-        Book copyright (C)2013 Niklaus Wirth and Juerg Gutknecht;
-        software copyright (C)2013 Niklaus Wirth (NW), Juerg Gutknecht (JG), Paul
-        Reed (PR/PDR).
-
-        Permission to use, copy, modify, and/or distribute this software and its
-        accompanying documentation (the "Software") for any purpose with or
-        without fee is hereby granted, provided that the above copyright notice
-        and this permission notice appear in all copies.
-
-        THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
-        WITH REGARD TO THE SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF
-        MERCHANTABILITY, FITNESS AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-        AUTHORS BE LIABLE FOR ANY CLAIM, SPECIAL, DIRECT, INDIRECT, OR
-        CONSEQUENTIAL DAMAGES OR ANY DAMAGES OR LIABILITY WHATSOEVER, WHETHER IN
-        AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-        CONNECTION WITH THE DEALINGS IN OR USE OR PERFORMANCE OF THE SOFTWARE.
-
-    The disk itself, and in it Display, Input and Clipboard, by Peter De Wachter. (None of the code of his
-    emulator is used.)
-
-        Copyright © 2014 Peter De Wachter
-
-        Permission to use, copy, modify, and/or distribute this software for
-        any purpose with or without fee is hereby granted, provided that the
-        above copyright notice and this permission notice appear in all
-        copies.
-
-        THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
-        WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
-        WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
-        AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL
-        DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR
-        PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-        TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-        PERFORMANCE OF THIS SOFTWARE.
+It has parts by others, under their own licences :
 
     The HDMI bridge's driver (lt8912b), by Espressif Systems, Apache License 2.0 : the board only.
 
@@ -53,3 +17,5 @@ It is under the MIT License, which is in LICENSE. It has parts by others, under 
     SDL3, by Sam Lantinga and others, zlib License : the PC versions only, beside the program.
 
     ESP-IDF (Apache License 2.0) and TinyUSB (MIT License) : the board only, and downloaded when it is built.
+
+Smalltalk-80 was a trademark of the Xerox Corporation. This isn't connected with Xerox.

@@ -1,11 +1,11 @@
 'HostFiles.st : files on the host''s storage (an SD card, or a directory on the PC), for the
-Smalltalk-80 VM in /aux/systems/waiting/smalltalk. HostFile, HostFilePage and HostFileDirectory are
+Smalltalk-80 emulator. HostFile, HostFilePage and HostFileDirectory are
 subclasses of the image''s File, FilePage and FileDirectory, on the VM''s primitives 150-159
-(documents/primitives.md, Files). A file is a host file, by name, in the top directory, read
+(documents/development/primitives.md, Files). A file is a host file, by name, in the image''s directory, read
 and written in pages of 512 bytes. As on the Alto, the last page of a file is never full : a
 file of n bytes has n // 512 + 1 pages.
 
-Filed in once (documents/hardware.md, Files), then kept by a snapshot. The last chunk makes
+Filed in once (documents/usage.md, Files), then kept by a snapshot. The last chunk makes
 Disk a HostFileDirectory and opens the sources and changes files.
 
 21st December 2026, Paul Robson (paul@robsons.org.uk) and claude.ai.'!

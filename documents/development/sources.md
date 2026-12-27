@@ -1,8 +1,8 @@
-# References
+# Where things came from
 
-Everything here is kept outside the tree, in `/aux/systems/waiting/smalltalk-sources/`.
+Everything here is kept outside the repository, in `/aux/systems/waiting/smalltalk-sources/`.
 Outside material is reference only: read, and used to check results, never
-copied into the project (see plan.md, Rules).
+copied into the project (see plans.md, Rules).
 
 ## Books
 
@@ -32,9 +32,9 @@ The image carries "Copyright (c) 1983 Xerox Corp. All rights reserved."
 The manual (p. 3) says it "is furnished under a license and may not be
 used, copied, disclosed and/or distributed except in accordance with the
 terms of said license". Wolczko has published it since 2006, but no
-redistribution terms are given, so the image and sources are not put into this project's git
-repository; the build copies them from `/aux/systems/waiting/smalltalk-sources/`
-into the runtime storage, which git ignores.
+redistribution terms are given, so nothing of Xerox's is in this repository, or
+in a release: `source/scripts/getroms.py` fetches the files (`../roms.md`).
+On 27 December 2026 it was still there, and the same in every byte.
 
 ## Outside implementations (reference only)
 
@@ -62,3 +62,13 @@ Rochus Keller's, both of which run this image.
   assumptions are wrong for the X11 keyboard, so his `X.image` changes them.
   Our VM maps keys on the host side instead, so that the image stays
   unchanged.
+
+## This program
+
+Its shared parts (display, USB, keyboard, mouse, storage, the PC's runtime, the
+menu, `control.py`) are those of the other emulators, last brought up to date from
+Oberon's on 27 December 2026. The LT8912B driver is Espressif's, Apache 2.0.
+The font is the Neo6502 firmware's, MIT. `NOTICE` has them all.
+
+`tools/unshar.py` extracts a shell archive without running it, and
+`tools/ocr_pdf.sh` reads a scanned PDF: they were for the material above.

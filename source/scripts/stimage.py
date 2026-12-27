@@ -6,7 +6,7 @@
 #       Date :      21st December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
-#       Written from documents/image-format.md and documents/vm.md.
+#       Written from documents/development/image-format.md and vm.md.
 #
 #       stimage.py IMAGE summary              counts, segments, fixed objects
 #       stimage.py IMAGE classes              every class: OOP, name, instance spec

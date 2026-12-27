@@ -7,7 +7,7 @@ A Smalltalk-80 virtual machine that runs the original Xerox virtual image
 in the Blue Book) unchanged, with its display, mouse and keyboard, and that
 can save a snapshot and read the sources file.
 
-As in `/aux/claude/c65-emulator` and `/aux/claude/eloise`, there are twin
+There are twin
 implementations from one set of library code:
 
 - **Board:** the Olimex ESP32-P4-PC (Rev D): HDMI display, USB keyboard and
@@ -21,41 +21,20 @@ one runs on the other unchanged.
 
 ## Rules
 
-- **Code:** code under `/aux/claude` is ours (MIT) and may be copied. Outside
+- **Code:** the code of the other emulators is ours and may be copied. Outside
   sources (other Smalltalk-80 implementations, papers, web pages) are used as
   **reference only**: read for understanding and used to check results, never
   copied. Where an outside source settled a question, say so in a comment
   with the reference, not the code.
 - **Reference material** (books, PDFs, the Xerox distribution, outside source
-  trees) is kept outside the tree, in `/aux/systems/waiting/smalltalk-sources/`, as in
-  `p-system-sources`. Only what the build needs (the image, the sources file)
+  trees) is kept outside the tree, in `/aux/systems/waiting/smalltalk-sources/`. Only what the build needs (the image, the sources file)
   is copied into `source/runtime/storage`.
 - **One step at a time:** nothing is downloaded, researched or built until
   the stage is agreed. Each stage ends with a check before the next starts.
-- A `files.md` in every directory; the project under local git (`main`, no
-  remote).
 
 ## Layout
 
-Follows `c65-emulator`:
-
-```
-smalltalk/
-  documents/        plan.md, vm.md (the VM as the image sees it), hardware.md,
-                    image-format.md, primitives.md, references.md, status.md
-  source/
-    environment/    board/ (platformio.ini, sdkconfig.defaults), board.make,
-                    emulator.make, common.*.make   <- from c65-emulator
-    library/        common, display, usb, hid, keyboard, storage, control
-                                                   <- from c65-emulator
-                    objmem, interp, primitives, bitblt, st80io  <- new
-    runtime/        the SDL3 host (PC); storage/ is the PC's "SD card"
-    apps/smalltalk/ the application: Makefile with make emulator, make run,
-                    make test, make upload
-    scripts/        Python tools (image inspector, trace compare, control)
-  tools/            tools for the reference material (OCR, shar extraction)
-  build/
-```
+As the other emulators: `../components/README.md`.
 
 ## Progress
 
@@ -64,7 +43,7 @@ smalltalk/
 ## Stage 1: specification
 
 - [x] Collect the references into `/aux/systems/waiting/smalltalk-sources/` and list
-      them in `documents/references.md`:
+      them in `sources.md`:
   - the Blue Book, *Smalltalk-80: The Language and its Implementation*
     (Goldberg and Robson, 1983), Part Four: the formal specification of the
     object memory, interpreter and primitives;
@@ -77,23 +56,23 @@ smalltalk/
   - outside implementations to read, for reference only (for example Dan
     Banay's C++ version and Rochus Keller's, both of which run this image).
   - check and record the image's redistribution terms.
-- [x] `documents/image-format.md`: the file layout (header, object space,
+- [x] `image-format.md`: the file layout (header, object space,
       object table), word order, how object space and the object table are
       found, the header fields of each object.
-- [x] `documents/vm.md`: the object pointer format (15-bit OOPs and
+- [x] `vm.md`: the object pointer format (15-bit OOPs and
       SmallIntegers), the object table entry bits, the fixed objects
       (nil, true, false, the special selectors, the classes the VM knows),
       contexts, method headers and literal frames, the bytecode set.
-- [x] `documents/primitives.md`: every primitive the Blue Book defines,
+- [x] `primitives.md`: every primitive the Blue Book defines,
       and which ones the Xerox image calls outside the Blue Book (found by
       scanning its methods with the stage-3 inspector). The file and disk
       primitives in particular are not in the Blue Book and must be found
       from the image itself.
-- [x] `documents/hardware.md`: what the VM provides: the display bitmap
+- [x] `hardware.md`: what the VM provides: the display bitmap
       and its size, the cursor, the three mouse buttons (red, yellow, blue)
       and how a two- or three-button USB mouse maps to them, the keyboard
       event words the image's `InputState` decodes, the clocks, the files.
-      The board's own parts are as `c65-emulator/documents/hardware.md`.
+      The board's own parts are as the other emulators'.
 
 **Check:** the documents agree with the image, as read by the inspector.
 **Passed (2026-12-21):** the image loads with no integrity errors; the
@@ -103,12 +82,12 @@ button numbering were all read from the image. **Stage 1 complete.**
 
 ## Stage 2: the framework (twin builds)
 
-- [x] Copy from `c65-emulator`: `environment/`, `runtime/`, and the
+- [x] Copy from the C65 emulator: `environment/`, `runtime/`, and the
       library parts `common`, `display`, `usb`, `hid`, `keyboard`, `sound`,
       `storage` (and later `control`). Remove what is C65-specific. The
       single include is `stpc.h`. (Escape still quits the PC runtime:
       changed in stage 7, as the image uses Escape.)
-- [x] `apps/smalltalk`: an application that opens the display, reads the
+- [x] `source/smalltalk-80`: an application that opens the display, reads the
       keyboard and mouse and lists the storage, on both the PC and the board.
       PC: screen checked with `-shot`. Board (2026-12-21): uploaded; its log
       shows the SD card listed and the USB keyboard, mouse and gamepad
@@ -250,7 +229,7 @@ The board: waits for `VirtualImage` on its SD card.
 a browser shows code; text can be typed and a `printIt` works.
 
 **Passed on the PC (2026-12-21):** with `-script` (scripts of pointer
-moves, button presses, typing and screenshots; `apps/smalltalk/script.c`):
+moves, button presses, typing and screenshots; `script.c`):
 a browser opened from the screen menu, framed, browsed to `Integer>>even`
 (decompiled: no sources until stage 8); a window closed from the blue menu;
 typing, with `_` as ← and `^` as ↑; `3 + 4` printIt gives 7;
@@ -269,7 +248,7 @@ waits for `VirtualImage` on its SD card. **Stage 7 complete.**
       only the Alto disk primitives). Proposed: file classes and primitives
       of our own, on the storage library (a directory on the PC, FAT on the
       SD card), filed in once and kept by a snapshot (primitives.md, Files).
-      Done: `source/smalltalk/HostFiles.st` (HostFile, HostFilePage,
+      Done: `source/image/HostFiles.st` (HostFile, HostFilePage,
       HostFileDirectory) on primitives 150-159, filed in with a one-line
       doIt (hardware.md, Files); it sets `Disk` and `SourceFiles`. Passed:
       the browser shows `Integer>>even` from Smalltalk-80.sources.
@@ -281,7 +260,7 @@ waits for `VirtualImage` on its SD card. **Stage 7 complete.**
 - [x] `snapshot`: write the image back to storage, in the original format,
       and restart from it.
       Passed: `Smalltalk saveAs: 'snapshot' thenQuit: false` writes
-      snapshot.im (and `lastimage`, which names the image to start from);
+      snapshot.im (and its name, for the next start);
       started again with no `-image`, it resumes where it was saved and
       `3 answerTest` gives 42. `stimage.py check` reads it with no errors
       and the same checksum as the C loader.
@@ -292,12 +271,12 @@ build.
 
 **Passed on the PC (2026-12-21)**, as the items say. On the board (2026-12-21):
 the PC's snapshot.im (with HostFiles and a snapshot in its Transcript),
-copied with `control.py put`, loads and runs, as `lastimage` names it.
+copied with `control.py put`, loads and runs.
 
 ## Stage 9: the board, and speed
 
 - [x] Run the application on the ESP32-P4-PC with the image on the SD card.
-      The interpreter on one core; USB on the other, as in `c65-emulator`.
+      The interpreter on one core; USB on the other, as in the C65 emulator.
       Passed (2026-12-21): installed with `control.py install`, the image
       started and drew its screen (seen by `control.py shot`, and confirmed
       on the HDMI screen); about 1.4 million bytecodes in 5 seconds while
@@ -306,12 +285,12 @@ copied with `control.py put`, loads and runs, as `lastimage` names it.
       macro and micro benchmarks, if they are in the image) on both builds;
       compare with the published figures for the Dorado and the other 1983
       machines.
-      Done (2026-12-21): documents/benchmark.md. The board is 2.7× a Dorado
+      Done (2026-12-21): benchmark.md. The board is 2.7× a Dorado
       on the macro tests (geometric mean), the PC 79×.
 - [x] Speed-ups as the measurements show the need: the method cache size;
       the object table in on-chip SRAM; the display copy moved to the second
       core; a faster dispatch (computed goto, where the compiler allows it).
-      Done (2026-12-21), documents/benchmark.md: method contexts reused,
+      Done (2026-12-21), benchmark.md: method contexts reused,
       collections without compaction, the screen drawn on core 1, a
       256 KB L2 cache. The board went from 2.7× to 6.1× a Dorado.
 
@@ -320,7 +299,7 @@ results as the PC.
 
 ## Stage 10: tools and finishing
 
-- [x] `control.py` (from `c65-emulator`): files on the SD card, type into
+- [x] `control.py` (from the C65 emulator): files on the SD card, type into
       the image, screenshot, reset, through the USB-C port or the PC's TCP
       port.
       Passed (2026-12-21): `ls`, `get`, `put`, `type`, `shot`, `status`,
@@ -332,7 +311,7 @@ results as the PC.
       Passed (2026-12-21, runtime): `control.py pause`, `context` (the
       context chain, each with its method, IP, SP and receiver, the first
       with its stack), `processes`, `step [n]`, `resume`
-      (library/interp/src/debug.c). On the board too (2026-12-21).
+      (since then inspect.c). On the board too (2026-12-21).
 - [x] A system menu (as the C65's disk menu): choose an image, reset,
       snapshot.
       Passed (2026-12-21, PC): Print Screen opens it, drawn in the image's
@@ -340,7 +319,7 @@ results as the PC.
       from then on), R reloads the running one, S has the image save
       itself (Smalltalk's own save, through HostFiles.st's SaveRequests
       process and primitive 160) and the saved image reloads and responds
-      (apps/smalltalk/menu.c). On the board, it opens and closes
+      (menu.c). On the board, it opens and closes
       (`control.py key`).
 - [x] A larger Smalltalk screen (`DisplayScreen displayExtent:`), e.g.
       1280 × 720 at 1:1 on the board.
@@ -349,8 +328,21 @@ results as the PC.
       and menus work across it. Any size up to 1280 × 720
       works (it is centred). On the board too (2026-12-21), done through
       `control.py mouse`, `type` and `shot`.
-- [x] `README.md` and `documents/limits.md`: what works and what does not.
+- [x] `README.md` and `limits.md`: what works and what does not.
       Done (2026-12-21).
+
+## Stage 11: ready for release (27 December 2026)
+
+What was asked for: the menu, debugger, `control.py` and unattended runs of the
+other emulators; a clear message when there is no image; a save that can't
+spoil the original; files in `/smalltalk-80`; tests that GitHub can run.
+
+- [x] The layout, and the shared parts, of the other emulators.
+- [x] The machine layer, its own pointer, the menu, settings and debugger.
+- [x] `getroms.py`, which fetches Xerox's files.
+- [x] The tests, GitHub's workflow, and the documents.
+- [ ] Try it on the board: `../todo.md`.
+- [ ] Release it.
 
 ## Testing
 
@@ -358,10 +350,7 @@ results as the PC.
   and after a snapshot.
 - **Trace comparison** against the Xerox trace files: the strongest single
   test of the interpreter, if the files are available.
-- **Headless tests** (`make test`): the PC build runs the image without a
-  window, types expressions in through the input queue, and reads results
-  back (from the transcript or the display as text, decided in stage 4),
-  compared with expected output.
+- **Headless tests**: `tests.md`.
 - **BitBlt tests** against a Python reference.
 - **Twin check:** every test that can runs on both builds and gives the same
   answer.

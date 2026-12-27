@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
+# *******************************************************************************************
+# *******************************************************************************************
 #
-#       bbcheck.py : check the output of "smalltalk -bbtest <n>" against a reference BitBlt
-#       written from the Blue Book's specification (chapter 18), pixel by pixel :
-#       within the destination rectangle, clipped by the clipping rectangle and the
-#       destination form, and (when there is a source) where the source pixel is in the
-#       source form, each destination bit becomes rule(source AND halftone, destination).
-#       The source is read as it was before the copy (so overlap needs no special case).
-#       The halftone bit for row y is word y mod 16 of the halftone form.
+#       Name :      bbcheck.py
+#       Purpose :   Check the emulator's BitBlt against a slow one, a dot at a time, as the book defines it.
+#       Date :      21st December 2026
+#       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
-#       usage : bbcheck.py <output file>
+# *******************************************************************************************
+# *******************************************************************************************
 #
+#       smalltalk-80 -headless -bbtest 20000 > cases.txt ; python3 bbcheck.py cases.txt
+#
+# *******************************************************************************************
+# *******************************************************************************************
+
 import sys
 
 def bit(words,raster,x,y):
@@ -61,15 +66,18 @@ def cases(lines):
         elif w[0] == 'failed':
             case['failed'] = True
 
-errors = total = 0
-for case in cases(open(sys.argv[1]).read().split('\n')):
-    total += 1
-    expect = reference(case)
-    if case.get('failed') or expect != case['after']:
-        errors += 1
-        if errors <= 5:
-            print('case',case['n'],case['kind'],'values',case['values'],'failed' if case.get('failed') else '')
-            print('  expect',' '.join('%04X' % x for x in expect))
-            print('  got   ',' '.join('%04X' % x for x in case['after']))
-print('%d cases, %d errors' % (total,errors))
-sys.exit(1 if errors or total == 0 else 0)
+def Main():
+    errors = total = 0
+    for case in cases(open(sys.argv[1]).read().split('\n')):
+        total += 1
+        expect = reference(case)
+        if case.get('failed') or expect != case['after']:
+            errors += 1
+            if errors <= 5:
+                print('case',case['n'],case['kind'],'values',case['values'],'failed' if case.get('failed') else '')
+                print('  expect',' '.join('%04X' % x for x in expect))
+                print('  got   ',' '.join('%04X' % x for x in case['after']))
+    print('%d cases, %d errors' % (total,errors))
+    sys.exit(1 if errors or total == 0 else 0)
+
+if __name__ == '__main__': Main()

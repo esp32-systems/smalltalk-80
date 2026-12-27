@@ -56,18 +56,18 @@ jobs:
           cmake -S SDL3-$SDL_VERSION -B sdl -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$HOME/sdl" -DCMAKE_INSTALL_LIBDIR=lib
           cmake --build sdl -j4 && cmake --install sdl
       - name: Build
-        run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/oberon emulator
+        run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/smalltalk-80 emulator
       - name: Test it
-        run: python3 source/tests/oberon/run.py
+        run: python3 source/tests/smalltalk-80/run.py
       - name: Put it together
         run: |
-          mkdir -p out && cp build/oberon LICENSE NOTICE documents/*.md out/
+          mkdir -p out && cp build/smalltalk-80 LICENSE NOTICE documents/*.md source/scripts/getroms.py source/image/HostFiles.st out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
-          patchelf --set-rpath '$ORIGIN' out/oberon
-          out/oberon --help
-          tar czf oberon-linux.tar.gz --transform 's,^out,oberon,' out
+          patchelf --set-rpath '$ORIGIN' out/smalltalk-80
+          out/smalltalk-80 --help
+          tar czf smalltalk-80-linux.tar.gz --transform 's,^out,smalltalk-80,' out
       - uses: actions/upload-artifact@v7
-        with: { name: oberon-linux, path: oberon-linux.tar.gz, if-no-files-found: error }
+        with: { name: smalltalk-80-linux, path: smalltalk-80-linux.tar.gz, if-no-files-found: error }
 
   windows:
     runs-on: ubuntu-24.04
@@ -78,25 +78,26 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy gcc-mingw-w64-x86-64
       - name: Build
         run: |
-          make -C source/oberon windows
-          cp LICENSE NOTICE documents/*.md build/windows/
+          make -C source/smalltalk-80 windows
+          cp LICENSE NOTICE documents/*.md source/scripts/getroms.py source/image/HostFiles.st build/windows/
       - uses: actions/upload-artifact@v7
-        with: { name: oberon-windows, path: build/windows, if-no-files-found: error }
+        with: { name: smalltalk-80-windows, path: build/windows, if-no-files-found: error }
 
   windows-test:
     needs: windows
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: oberon-windows, path: oberon }
-      - name: Oberon starts
+        with: { name: smalltalk-80-windows, path: program }
+      - name: It runs a small image of our own
         shell: bash
         run: |
-          cd oberon && ./oberon.exe --help
-          mkdir card && ./oberon.exe -storage card -headless -speed 0 -frames 200 -screenshot picture.ppm
-          ls -l card/oberon/oberon.dsk
-          python -c "d = open('picture.ppm','rb').read()[-2764800:]; n = d.count(0) // 3; print(n,'black dots'); exit(not 15000 < n < 60000)"
+          python source/tests/smalltalk-80/tiny.py tiny.im
+          cd program && ./smalltalk-80.exe --help
+          ./smalltalk-80.exe -load ../tiny.im -headless -speed 0 -frames 200 -gccheck -screenshot ../picture.ppm
+          python -c "d = open('../picture.ppm','rb').read()[-2764800:]; n = sum(d[(344 * 1280 + 608 + i) * 3] == 0 for i in range(16)); print(n,'black dots'); exit(n != 8)"
 
   board:
     runs-on: ubuntu-24.04
@@ -112,11 +113,11 @@ jobs:
       - name: Build
         run: |
           pip install -q platformio==6.2.0
-          make -C source/oberon compile
-          mkdir -p out && cp LICENSE NOTICE documents/*.md out/
-          cp source/oberon/build/board/p4/firmware.factory.bin out/oberon-board.bin
+          make -C source/smalltalk-80 compile
+          mkdir -p out && cp LICENSE NOTICE documents/*.md source/scripts/getroms.py source/image/HostFiles.st out/
+          cp source/smalltalk-80/build/board/p4/firmware.factory.bin out/smalltalk-80-board.bin
       - uses: actions/upload-artifact@v7
-        with: { name: oberon-board, path: out, if-no-files-found: error }
+        with: { name: smalltalk-80-board, path: out, if-no-files-found: error }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -130,8 +131,8 @@ jobs:
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mv oberon-windows oberon && zip -qr oberon-windows.zip oberon
-          (cd oberon-board && zip -qr ../oberon-board.zip *)
+          mv smalltalk-80-windows smalltalk-80 && zip -qr smalltalk-80-windows.zip smalltalk-80
+          (cd smalltalk-80-board && zip -qr ../smalltalk-80-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "The ROM and a disk are in it. The board : esptool write-flash 0 oberon-board.bin, as install.md says" \
-            oberon-linux/oberon-linux.tar.gz oberon-windows.zip oberon-board.zip oberon-board/oberon-board.bin
+            --notes "Xerox's image isn't in it : roms.md says how to get it. The board : esptool write-flash 0 smalltalk-80-board.bin, as install.md says" \
+            smalltalk-80-linux/smalltalk-80-linux.tar.gz smalltalk-80-windows.zip smalltalk-80-board.zip smalltalk-80-board/smalltalk-80-board.bin

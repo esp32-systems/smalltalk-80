@@ -112,10 +112,10 @@ Stage 8 therefore has to add a file system. The choices:
    the image's own AltoFile code then works unchanged, but only on an
    Alto-format disk, which then has to be built and filled from the host.
 
-Option 1 was chosen (stage 8): `source/smalltalk/HostFiles.st` adds
+Option 1 was chosen (stage 8): `source/image/HostFiles.st` adds
 HostFile, HostFilePage and HostFileDirectory on these primitives
-(`library/interp/src/files.c`). A file is a host file, by name, in the
-storage's top directory (no directories), read and written in 512-byte
+(`source/components/interp/src/files.c`). A file is a host file, by name, in the
+image's own directory (no others), read and written in 512-byte
 pages, page n at byte (n − 1) × 512.
 
 | No. | Method | Does |
@@ -130,7 +130,9 @@ pages, page n at byte (n − 1) × 512.
 | 157 | `HostFileDirectory>>primRename: old to: new` | Renames it |
 | 158 | `String class>>fromHostFile: name` | The whole file (up to 60,000 bytes) as a String, LF made CR: the bootstrap |
 | 159 | `HostFile>>primSnapshotName: name` | The next snapshot (97) is written to this file (`beSnapshotFile`) |
-| 160 | `HostFileDirectory class>>primSavePrefix` | The name the system menu's save asks for (without `.im`) |
+| 160 | `HostFileDirectory class>>primSavePrefix` | The name the emulator's menu's save asks for (without `.im`) |
+
+None of them changes, makes, renames or deletes `VirtualImage` : they fail.
 
 Names are Strings or Symbols, 1 to 123 characters, without `/` or `\`.
 A primitive fails on a bad argument or a storage error; the Smalltalk
@@ -141,11 +143,11 @@ in its process, and writes the image (in image-format.md's format, to a
 temporary file then renamed) to the file named by 159, or else the file
 the image was loaded from. The running system gets nil as the answer; the
 image written resumes with the receiver, so `snapshotAs:thenQuit:` can
-tell them apart. The name is also written to the file `lastimage`, and
+tell them apart. The emulator keeps the name in its settings, and
 the VM starts from that image when it is not given `-image`.
 
-**The system menu's save.** HostFiles.st also starts a process waiting on
-the global `SaveRequests`; the menu (S) signals it, and the process runs
+**The emulator's menu's save.** HostFiles.st also starts a process waiting on
+the global `SaveRequests`; the menu signals it, and the process runs
 `Smalltalk snapshotAs: HostFileDirectory primSavePrefix thenQuit: false`.
 The VM does not save the image itself between bytecodes: the image's own
 save also prepares the Delays and, on resuming, reconnects the display,
