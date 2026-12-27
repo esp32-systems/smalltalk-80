@@ -21,7 +21,7 @@ On the PC, 27th December 2026, unless it says otherwise.
 
 ## On the board
 
-With the version before this one. **This one has only been compiled for it.**
-
-- The image's own benchmarks, 21st December 2026 : `development/benchmark.md`.
-- The owner used it, 27th December 2026 : the mouse, with Shift and the wheel, and 1280 x 720.
+- 27th December 2026 : it starts, and its windows, menu and debugger were looked at. `HostFiles.st` was filed in, it saved itself, and after a restart it started from what was saved. `VirtualImage` was the same in every byte.
+- The size of the screen was changed 78 times in five minutes, between 640 x 480 and 1280 x 720, with nothing wrong. Before the drawing was changed it stopped, or the board restarted, after 24 at most (`development/changes.md`).
+- The owner used the version before it, that day : the mouse, with Shift and the wheel, and 1280 x 720.
+- The image's own benchmarks, 21st December 2026, with an earlier version : `development/benchmark.md`.

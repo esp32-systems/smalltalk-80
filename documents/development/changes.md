@@ -1,8 +1,6 @@
 # Changes
 
-It isn't released yet.
-
-## 27th December 2026
+## 27th December 2026 : version 1.0
 
 - **The emulator's own menu, settings and debugger are those of the other emulators**, and so are `control.py` and the options for running it with no window. Scroll Lock is the debugger, and Ctrl-Escape loads the image again.
 - **`VirtualImage` is never written over.** A save goes to `snapshot.im` instead, and files with that name can't be changed from Smalltalk.
@@ -11,6 +9,7 @@ It isn't released yet.
 - `getroms.py` fetches Xerox's files.
 - `control.py clock` tells the board the time. It was done each time that `control.py` was used.
 - Tests that need nothing of Xerox's, and GitHub builds it.
+- **It doesn't stop, or restart the board, when the screen's size is changed.** The picture was written to the frame buffer through the cache, and all of it written back at once. While that was done, a processor was sometimes given the wrong memory. Now each line is built in internal RAM, and the display's DMA copies it, as in the other emulators.
 - Shift and the left button, and turning the wheel, are the middle button.
 
 ## 21st and 22nd December 2026

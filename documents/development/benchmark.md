@@ -55,7 +55,8 @@ its time collecting, and even idle it collected 3.5 times a second
   are free, and always before a snapshot.
 - **Core 1.** The interpreter's core works out what changed each frame (a
   job: the bits, up to three areas, the cursor) and the screen task on
-  core 1 (priority 6, above USB) draws it and flushes the cache. If it is
+  core 1 (priority 6, above USB) draws it, a line at a time in internal
+  RAM, which the display's DMA copies to the frame buffer. If it is
   still busy the frame is skipped and the areas wait. The object memory
   calls a hook (`omBeforeMove`) that waits for it before compacting or
   loading. The runtime draws the same job at once.

@@ -30,7 +30,8 @@
 #define SCREEN_TASK_PRIORITY    (6)                                                 // Above USB (5), which polls : it waits between frames
 #endif
 
-#define BACKGROUND  (0x404040)                                                      // Round the Smalltalk screen
+#define BACKGROUND_BYTE (0x40)                                                      // Round the Smalltalk screen : dark grey
+#define PART        (128)                                                           // Dots that are drawn together, as DSPRowOutput() likes it
 #define MAX_AREAS   (3)
 
 typedef struct {
@@ -40,6 +41,7 @@ typedef struct {
 typedef struct {                                                                    // A frame's drawing
     const uint16_t *words;                                                          // The bits (in the object memory)
     int raster,width,height;
+    bool isNew;                                                                     // A new screen : draw round it too
     int areaCount;
     AREA areas[MAX_AREAS];
     uint16_t cursor[16];                                                            // The cursor, copied
@@ -83,37 +85,54 @@ void SCRScreenPosition(int *x,int *y,int *w,int *h) {
 
 /**
  * @brief      Draw rows y1..y2-1, columns x1..x2-1 of the job's screen : whole bytes of
- *             bits at a time, through the table, then the cursor's rows over them.
+ *             bits at a time, through the table, then the cursor over them. Each row is built
+ *             in internal RAM, and the display's DMA copies it. (Written to the frame buffer
+ *             through the cache, and the whole of it written back at once, the other core
+ *             sometimes read the wrong memory, and stopped.)
+ *
+ *             DSPRowOutput() likes PARTs of the display's width, so a little more is drawn on
+ *             each side : the screen there, or the background.
  */
 static void _DrawArea(const JOB *j,const AREA *a) {
-    int x1 = a->x1 < 0 ? 0 : a->x1 & ~7,y1 = a->y1 < 0 ? 0 : a->y1;                // (Whole bytes)
+    int x1 = a->x1 < 0 ? 0 : a->x1,y1 = a->y1 < 0 ? 0 : a->y1;
     int x2 = a->x2 > j->width ? j->width : a->x2,y2 = a->y2 > j->height ? j->height : a->y2;
+    if (j->isNew) { x1 = y1 = 0;x2 = j->width;y2 = j->height; }
     if (x1 >= x2 || y1 >= y2) return;
-    uint8_t *fb = DSPGetFrameBuffer();
-    if (fb == NULL) return;
-    for (int y = y1;y < y2;y++) {
-        const uint16_t *row = j->words + y * j->raster;
-        uint8_t *line = fb + (originY + y) * DSP_STRIDE + originX * DSP_BYTES_PER_PIXEL;
-        for (int x = x1;x < x2;x += 8) {                                            // 8 pixels
-            uint16_t w = row[x >> 4];
-            uint8_t bits = (x & 8) ? (w & 0xFF) : (w >> 8);
-            int n = (x2 - x < 8) ? x2 - x : 8;
-            memcpy(line + x * DSP_BYTES_PER_PIXEL,expand[bits],n * DSP_BYTES_PER_PIXEL);
-        }
-        int cy = y - j->cursorY;                                                    // The cursor : black where it is set
-        if (cy >= 0 && cy < 16 && j->cursor[cy] != 0) {
-            for (int i = 0;i < 16;i++) {
-                int x = j->cursorX + i;
-                if (x < x1 || x >= x2 || !(j->cursor[cy] & (0x8000 >> i))) continue;
-                memset(line + x * DSP_BYTES_PER_PIXEL,0,DSP_BYTES_PER_PIXEL);
+    int left = (originX + x1) & ~(PART - 1),right = (originX + x2 + PART - 1) & ~(PART - 1);  // On the display
+    if (j->isNew) { left = 0;right = DSP_WIDTH; }
+    if (right > DSP_WIDTH) right = DSP_WIDTH;
+    x1 = (left > originX) ? (left - originX) & ~7 : 0;                              // The screen's, in whole bytes
+    x2 = (right - originX < j->width) ? right - originX : j->width;
+    const int from = j->isNew ? 0 : originY + y1,to = j->isNew ? DSP_HEIGHT : originY + y2;
+    for (int line = from;line < to;line++) {
+        const int y = line - originY;
+        uint8_t *whole = DSPRowBuffer(),*pixels = whole + originX * DSP_BYTES_PER_PIXEL;
+        const bool isScreen = (y >= 0 && y < j->height);
+        if (!isScreen || left < originX || right > originX + j->width)              // Beside, above or below it
+            memset(whole + left * DSP_BYTES_PER_PIXEL,BACKGROUND_BYTE,(right - left) * DSP_BYTES_PER_PIXEL);
+        if (isScreen) {
+            const uint16_t *row = j->words + y * j->raster;
+            for (int x = x1;x < x2;x += 8) {                                        // 8 pixels
+                uint16_t w = row[x >> 4];
+                uint8_t bits = (x & 8) ? (w & 0xFF) : (w >> 8);
+                int n = (x2 - x < 8) ? x2 - x : 8;
+                memcpy(pixels + x * DSP_BYTES_PER_PIXEL,expand[bits],n * DSP_BYTES_PER_PIXEL);
+            }
+            int cy = y - j->cursorY;                                                // The cursor : black where it is set
+            if (cy >= 0 && cy < 16 && j->cursor[cy] != 0) {
+                for (int i = 0;i < 16;i++) {
+                    int x = j->cursorX + i;
+                    if (x < x1 || x >= x2 || !(j->cursor[cy] & (0x8000 >> i))) continue;
+                    memset(pixels + x * DSP_BYTES_PER_PIXEL,0,DSP_BYTES_PER_PIXEL);
+                }
             }
         }
+        DSPRowOutput(whole,left * DSP_BYTES_PER_PIXEL,(right - left) * DSP_BYTES_PER_PIXEL,line,1);
     }
-    DSPFlush(originY + y1,y2 - y1);
 }
 
 static void _DrawJob(const JOB *j) {
-    for (int i = 0;i < j->areaCount;i++) _DrawArea(j,&j->areas[i]);
+    for (int i = 0;i < (j->isNew ? 1 : j->areaCount);i++) _DrawArea(j,&j->areas[i]);
 }
 
 #ifndef RUNTIME
@@ -173,13 +192,13 @@ bool SCRUpdate(void) {
     int width = OMIntegerValue(w),height = OMIntegerValue(h),raster = (width + 15) / 16;
     if (width <= 0 || height <= 0 || width > DSP_WIDTH || height > DSP_HEIGHT ||
                 (uint32_t)(raster * height) > OMWordLength(bits)) return false;
+    bool isNew = false;
     if (intDisplayOop != shownDisplay || width != shownWidth || height != shownHeight) {
         shownDisplay = intDisplayOop;shownWidth = width;shownHeight = height;     // A new screen : clear round it
         originX = (DSP_WIDTH - width) / 2;originY = (DSP_HEIGHT - height) / 2;
-        DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,BACKGROUND);
-        DSPFlush(0,DSP_HEIGHT);
-        redrawAll = true;
+        redrawAll = isNew = true;
     }
+    job.isNew = isNew;
     job.words = OMObject(bits) + 2;job.raster = raster;job.width = width;job.height = height;
     job.areaCount = 0;
     const bool isChanged = redrawAll || bbDirtyX2 >= bbDirtyX1 || lastCursorX != intCursorX || lastCursorY != intCursorY;
