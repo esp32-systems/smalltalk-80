@@ -341,8 +341,8 @@ spoil the original; files in `/smalltalk-80`; tests that GitHub can run.
 - [x] The machine layer, its own pointer, the menu, settings and debugger.
 - [x] `getroms.py`, which fetches Xerox's files.
 - [x] The tests, GitHub's workflow, and the documents.
-- [ ] Try it on the board: `../todo.md`.
-- [ ] Release it.
+- [x] Try it on the board: `../todo.md`.
+- [x] Release it.
 
 ## Testing
 
