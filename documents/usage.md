@@ -142,3 +142,7 @@ It is under Smalltalk's own one, for when that can't be used. Scroll Lock stops 
 `source/scripts/control.py -h` lists what it can do : copy files, start images, type, use the mouse, take pictures, look at objects and measure. `--port tcp:localhost:6565` is for the PC version, started with `-control`. `control.md` has all of it.
 
 **The board has no clock**, so Smalltalk thinks that it is 1970. `control.py clock` tells it the time.
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.

@@ -1,5 +1,9 @@
 # Changes
 
+## 28th December 2026 : version 1.1
+
+- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
+
 ## 27th December 2026 : version 1.0
 
 - **The emulator's own menu, settings and debugger are those of the other emulators**, and so are `control.py` and the options for running it with no window. Scroll Lock is the debugger, and Ctrl-Escape loads the image again.
