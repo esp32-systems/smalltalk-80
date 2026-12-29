@@ -31,6 +31,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "storage_module.h"
 #include "stpc.h"
 #include "control_module.h"
 #include "usb_keycodes.h"
@@ -99,10 +100,10 @@ bool APPStart(const char *name) {
 }
 
 static const char *_FindImage(void) {
-    static const char *const usual[] = { "/smalltalk-80/" ST_ORIGINAL,"/" ST_ORIGINAL };
+    static const char *const usual[] = { STG_ROMS "smalltalk-80/" ST_ORIGINAL,"/smalltalk-80/" ST_ORIGINAL,"/" ST_ORIGINAL };
     FSOBJECTINFO info;
     if (SETGetImage()[0] != '\0' && FSStatus((char *)SETGetImage(),&info) >= 0) return SETGetImage();
-    for (int i = 0;i < 2;i++) if (FSStatus((char *)usual[i],&info) >= 0) return usual[i];
+    for (int i = 0;i < 3;i++) if (FSStatus((char *)usual[i],&info) >= 0) return usual[i];
     return NULL;
 }
 
