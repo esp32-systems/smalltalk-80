@@ -19,4 +19,5 @@ void DBGUpdate(void);                                                           
 void DBGStop(void);                                                                 // Stop, and show it
 void DBGRun(void);                                                                  // Go on, if it is stopped
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
+void DBGKeyPressed(uint8_t code);                                                   // For every key, as it goes down, that isn't the menu's
 bool DBGIsStopped(void);

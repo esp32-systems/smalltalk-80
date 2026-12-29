@@ -115,6 +115,9 @@ static const char *_FindImage(void) {
 static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {               // (This is in the keyboard's task.)
     if (!isDown) return;
     if (MENKey(code)) return;
+    #ifdef CPU_DEBUGGER
+    DBGKeyPressed(code);
+    #endif
     if (code == KEY_ESC && (modifiers & CTRL)) resetWanted = true;
 }
 

@@ -37,7 +37,8 @@ DEBUGGERSTATE dbg;
 
 static bool startStopped = false,started = false,runOnRelease = false;
 static uint32_t lastKeyCheck = 0;
-static bool wasDown[256];
+static volatile bool pressed[256];                                                  // Since they were last looked at : DBGKeyPressed()
+static bool hit[256];                                                               // Those that were, at this look
 
 void DBGStartStopped(void) { startStopped = true; }
 bool DBGIsShowing(void) { return dbg.showing; }
@@ -62,7 +63,7 @@ void DBGStop(void) {
     if (!STIsLoaded()) return;
     STPause(true);
     dbg.stopped = dbg.showing = true;
-    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (Scroll Lock is.)
+    for (int i = 0;i < 256;i++) pressed[i] = false;                                 // (Those were for the machine.)
     _Look();_Redraw();
 }
 
@@ -81,6 +82,24 @@ static void _NextOnStack(void) {
 }
 
 /**
+ * @brief      A key has been pressed. (This is in the keyboard's task.) It is kept until the debugger looks, so one that is
+ *             let go again before that isn't missed.
+ *
+ * @param[in]  code  Its USB code
+ */
+void DBGKeyPressed(uint8_t code) { pressed[code] = true; }
+
+/**
+ * @brief      Take the keys pressed since last time, into hit[].
+ */
+static void _TakeKeys(void) {
+    for (int i = 0;i < 256;i++) {
+        hit[i] = pressed[i];
+        if (hit[i]) pressed[i] = false;
+    }
+}
+
+/**
  * @brief      The keys (at most once a millisecond) : act on those that have gone down.
  */
 void DBGUpdate(void) {
@@ -91,16 +110,15 @@ void DBGUpdate(void) {
     if (now == lastKeyCheck) return;
     lastKeyCheck = now;
     if (!dbg.stopped) {
-        const bool down = KBDIsUSBKeyDown(KEY_SCROLLLOCK);
-        if (down && !wasDown[KEY_SCROLLLOCK]) DBGStop();
-        wasDown[KEY_SCROLLLOCK] = down;
+        if (pressed[KEY_SCROLLLOCK]) DBGStop();
         return;
     }
     if (!STIsLoaded()) { DBGRun();return; }
     if (!STIsPaused()) { _Hide();return; }                                          // (control.py had it go on.)
     bool keys[256],changed = false;
     for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
-    #define PRESSED(k)  (keys[k] && !wasDown[k])
+    _TakeKeys();
+    #define PRESSED(k)  (hit[k])
     const uint32_t context = dbg.frameCount ? dbg.frames[dbg.frame] : 0;
     for (int i = 0;i < 16;i++) if (PRESSED(hexKeys[i])) { dbg.address = (dbg.address << 4) | i;dbg.isMemory = changed = true; }
     if (PRESSED(KEY_M)) {
@@ -127,7 +145,6 @@ void DBGUpdate(void) {
     if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
     const bool showing = !keys[KEY_TAB];                                            // TAB held : the display.
     if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
-    memcpy(wasDown,keys,sizeof(wasDown));
     if (over) { _Hide();STStepOver();return; }
     if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) { runOnRelease = false;DBGRun();return; } // (The image doesn't see it.)
     if (changed) _Redraw();
