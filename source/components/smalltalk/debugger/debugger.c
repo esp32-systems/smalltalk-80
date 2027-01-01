@@ -81,23 +81,15 @@ static void _NextOnStack(void) {
     dbg.field = 0;dbg.isMemory = false;
 }
 
-/**
- * @brief      A key has been pressed. (This is in the keyboard's task.) It is kept until the debugger looks, so one that is
- *             let go again before that isn't missed.
- *
- * @param[in]  code  Its USB code
- */
-void DBGKeyPressed(uint8_t code) { pressed[code] = true; }
-
-/**
- * @brief      Take the keys pressed since last time, into hit[].
- */
-static void _TakeKeys(void) {
-    for (int i = 0;i < 256;i++) {
-        hit[i] = pressed[i];
-        if (hit[i]) pressed[i] = false;
-    }
-}
+#define DBG_OWN_DBGSetMachine
+#define DBG_OWN_DBGStartStopped
+#define DBG_OWN_Redraw
+#define DBG_OWN_DBGIsShowing
+#define DBG_OWN_DBGSetIdle
+#define DBG_OWN_DBGIsStopped
+#define DBG_OWN_DBGSetPages
+#define DBG_OWN_DBGReadData
+#include "debugger_shared.h"
 
 /**
  * @brief      The keys (at most once a millisecond) : act on those that have gone down.

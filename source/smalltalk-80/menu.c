@@ -94,12 +94,13 @@ static void _Close(void);
 //
 // *******************************************************************************************
 
-static void _Say(const char *format,...) {
-    va_list args;
-    va_start(args,format);
-    vsnprintf(message,sizeof(message),format,args);
-    va_end(args);
-}
+#define MEN_OWN_Volume
+#define MEN_OWN_ChangeVolume
+#define MEN_OWN_MENUpdate
+#define MEN_NO_Volume
+#define MEN_NO_ChangeVolume
+static void _ChooseEntry(void);
+#include "menu_shared.h"
 
 static bool _Start(const char *name) {                                              // It is kept for the next time
     if (!APPStart(name)) { _Say("%s",STError());return false; }
@@ -108,11 +109,6 @@ static bool _Start(const char *name) {                                          
     return true;
 }
 static void _Again(void) { if (STImageName()[0] == '\0') _Say("Choose one first"); else _Start(STImageName()); }
-
-static const char *_Last(const char *name) {                                        // Without its directory
-    const char *slash = strrchr(name,'/');
-    return (slash == NULL || slash[1] == '\0') ? name : slash + 1;
-}
 
 static void _Image(char *buffer,int size) { snprintf(buffer,size,"%s",STImageName()[0] ? _Last(STImageName()) : "None"); }
 static void _Memory(char *buffer,int size) {
@@ -185,31 +181,9 @@ static const char *const needed[] = {
 //      It lists the directories, and the images.
 //
 
-static int _Compare(const void *a,const void *b) {
-    const ENTRY *ea = a,*eb = b;
-    if (ea->isDirectory != eb->isDirectory) return ea->isDirectory ? -1 : 1;
-    if (ea->isOther != eb->isOther) return ea->isOther ? 1 : -1;
-    return strcasecmp(ea->name,eb->name);
-}
-
 static bool _IsWanted(const char *name) {
     const char *type = strrchr(name,'.');
     return strcasecmp(name,ST_ORIGINAL) == 0 || (type != NULL && strcasecmp(type,".im") == 0);
-}
-
-static void _AddEntry(const char *name,bool isDirectory) {
-    strcpy(entries[entryCount].name,name);
-    entries[entryCount].isOther = false;entries[entryCount++].isDirectory = isDirectory;
-}
-
-/**
- * @brief      Add what is in the directory. All of it is shown, so that one with nothing for this in it doesn't look
- *             empty. What can't be used is grey, after the rest, and doesn't take the last quarter of the room.
- */
-static void _AddFound(const char *name,bool isDirectory,bool isWanted) {
-    if (!isDirectory && !isWanted && entryCount >= MAX_ENTRIES * 3 / 4) return;
-    _AddEntry(name,isDirectory);
-    entries[entryCount - 1].isOther = !isDirectory && !isWanted;
 }
 
 static void _ReadDirectory(void) {
@@ -269,34 +243,6 @@ static void _ChooseEntry(void) {
 //                                         Drawing
 //
 // *******************************************************************************************
-
-static void _Print(int row,int column,const char *s) {
-    for (;*s != '\0' && column < COLUMNS;column++,s++) if (column >= 0) text[row][column] = *s;
-}
-
-/**
- * @brief      Draw a character on the frame buffer.
- */
-static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink,uint32_t paper) {
-    uint8_t *start = fb + (BOX_Y + (row + 1) * CELL_HEIGHT) * DSP_STRIDE + (BOX_X + (column + 1) * CELL_WIDTH) * DSP_BYTES_PER_PIXEL;
-    const uint8_t *glyph = commonFont + ((c < 0x20 || c > 0x7E ? '?' : c) - 0x20) * 5;
-    for (int line = 0;line < CELL_HEIGHT;line++) {
-        uint8_t *p = start + line * DSP_STRIDE;
-        for (int i = 0;i < CELL_WIDTH;i++) {
-            const bool on = i / SCALE < 5 && (glyph[i / SCALE] & (1 << (line / SCALE)));
-            const uint32_t colour = on ? ink : paper;
-            *p++ = colour;*p++ = colour >> 8;*p++ = colour >> 16;
-        }
-    }
-}
-
-/**
- * @brief      Is a row of the list a file that can't be used ?
- */
-static bool _IsOther(int row) {
-    const int i = top + row - FIRST_ROW;
-    return browsing && row >= FIRST_ROW && row < FIRST_ROW + LIST_ROWS && i < entryCount && entries[i].isOther;
-}
 
 /**
  * @brief      Work out what is shown, and draw it.
@@ -402,27 +348,6 @@ int MENText(const char **textPtr) {
 }
 
 /**
- * @brief      A key, when the list of files is shown.
- */
-static void _BrowseKey(uint8_t code) {
-    switch (code) {
-        case KEY_UP:        entry--;break;
-        case KEY_DOWN:      entry++;break;
-        case KEY_PAGEUP:    entry -= LIST_ROWS;break;
-        case KEY_PAGEDOWN:  entry += LIST_ROWS;break;
-        case KEY_ENTER: case KEY_KPENTER: _ChooseEntry();break;
-        case KEY_ESC:       browsing = false;break;
-        default:
-            if (code >= KEY_A && code <= KEY_Z) for (int i = 1;i <= entryCount;i++) { // The first name with that letter, or the next
-                const int e = (entry + i) % entryCount;
-                if ((entries[e].name[0] | 0x20) == code - KEY_A + 'a') { entry = e;break; }
-            }
-    }
-    if (entry >= entryCount) entry = entryCount - 1;
-    if (entry < 0) entry = 0;
-}
-
-/**
  * @brief      A key, when the menu is.
  */
 static void _MenuKey(uint8_t code) {
@@ -463,16 +388,3 @@ bool MENUpdate(void) {
     return open;
 }
 
-/**
- * @brief      A key has been pressed (in the keyboard's handler).
- *
- * @param[in]  code  Its USB code
- *
- * @return     true if it is for the menu, and the machine shouldn't have it.
- */
-bool MENKey(uint8_t code) {
-    if (!open && code != KEY_SYSRQ) return false;
-    keyQueue[keysIn % KEYS] = code;
-    __atomic_store_n(&keysIn,keysIn + 1,__ATOMIC_RELEASE);
-    return true;
-}
