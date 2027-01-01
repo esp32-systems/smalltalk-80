@@ -25,7 +25,7 @@ FRAME_RATE = 60
 CPU = "Bytecodes"
 ADDRESS_DIGITS = 6
 PLAYERS = {}
-START_DIRECTORY = "/smalltalk-80"
+START_DIRECTORY = "/software/smalltalk-80"
 LOAD_AT = None
 TYPING = None
 
@@ -75,7 +75,7 @@ def StartCommand(link,storage,words,args):
 def SaveCommand(link,storage,words,args):
     link.Command("SAVE")
 
-@Command("install [directory]","copy Smalltalk's files to /smalltalk-80 on the storage : VirtualImage, Smalltalk-80.sources and HostFiles.st. "
+@Command("install [directory]","copy Smalltalk's files to /software/smalltalk-80 on the storage : VirtualImage, Smalltalk-80.sources and HostFiles.st. "
          "They are in build/roms/smalltalk-80 if you don't say","media",(0,1))
 def InstallCommand(link,storage,words,args):
     here = os.path.dirname(os.path.abspath(__file__))

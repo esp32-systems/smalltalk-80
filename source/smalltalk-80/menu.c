@@ -163,7 +163,7 @@ static const char *const needed[] = {
     "in the directory it is run in, or say",
     "where they are, with -storage :",
     #else
-    "in /smalltalk-80 on the SD card :",
+    "in /software/smalltalk-80 on the SD card :",
     #endif
     "",
     "    VirtualImage",
@@ -234,7 +234,7 @@ static void _Browse(void) {
     if (entries == NULL) { _Say("There is no memory for it");return; }
     const char *last = STImageName()[0] ? STImageName() : SETGetImage();
     FSOBJECTINFO info;
-    if (last[0] == '\0' && FSStatus("/smalltalk-80",&info) >= 0) last = "/smalltalk-80/"; // The usual place
+    if (last[0] == '\0' && FSStatus("/software/smalltalk-80",&info) >= 0) last = "/software/smalltalk-80/"; // The usual place
     snprintf(directory,sizeof(directory),"%s",(last[0] == '/') ? last : "/");       // It starts where the last one is.
     char *slash = strrchr(directory,'/');
     slash[(slash == directory) ? 1 : 0] = '\0';

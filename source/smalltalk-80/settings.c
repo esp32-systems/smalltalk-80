@@ -23,8 +23,8 @@
 #define DIRECTORY       "/"
 #define FILE_NAME       "/smalltalk-80.cfg"
 #else
-#define DIRECTORY       "/smalltalk-80"
-#define FILE_NAME       "/smalltalk-80/smalltalk-80.cfg"                                        // The rest of the card is for other things.
+#define DIRECTORY       "/software/smalltalk-80"
+#define FILE_NAME       "/software/smalltalk-80/smalltalk-80.cfg"                   // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (1024)                                                      // The most that is read
 
@@ -76,7 +76,7 @@ bool SETSave(void) {
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     if (image[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"image %s\n",image);
     if (!STGIsAvailable()) return false;
-    FSCreateDirectory(DIRECTORY);                                                   // A new card hasn't got it.
+    FSCreateDirectory("/software"),FSCreateDirectory(DIRECTORY);                    // A new card hasn't got it.
     int32_t h = FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE);
     if (h < 0) return false;
     bool ok = FSWrite(h,data,size) == size;

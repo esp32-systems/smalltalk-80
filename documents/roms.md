@@ -1,6 +1,6 @@
 # The image
 
-**Neither the program, its repository nor its releases have anything of Xerox's in them.** You fetch these, and they go in `/smalltalk-80` on the SD card :
+**Neither the program, its repository nor its releases have anything of Xerox's in them.** You fetch these, and they go in `/software/smalltalk-80` on the SD card :
 
 | | Bytes | What | SHA-256 |
 | --- | --- | --- | --- |

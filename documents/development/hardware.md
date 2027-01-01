@@ -144,7 +144,7 @@ globals `Disk` and `SourceFiles` are nil, so methods are decompiled when
 browsed.
 
 **Host files.** `HostFiles.st` (in `source/image`) adds files on the
-storage: those in the image's own directory, `/smalltalk-80` on the SD card.
+storage: those in the image's own directory, `/software/smalltalk-80` on the SD card.
 To file it in, type this into a browser's code pane or a
 workspace, select it, and choose **do it**:
 

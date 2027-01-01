@@ -2,7 +2,7 @@
 
 Xerox's image can only use an Alto's disk. `HostFiles.st` gives it ordinary files. `usage.md`, "First steps", has how to file it in, once.
 
-Then the files are those in the image's own directory : `/smalltalk-80` on the SD card. There are no others, so a name can't have `/` in it.
+Then the files are those in the image's own directory : `/software/smalltalk-80` on the SD card. There are no others, so a name can't have `/` in it.
 
 | | |
 | --- | --- |

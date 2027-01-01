@@ -129,7 +129,7 @@ def Save(directory):
         if f.endswith(".cfg"): os.remove(os.path.join(folder,f))
     Make(os.path.join(folder,"smalltalk-80",ORIGINAL))
     code,out,picture = Run(directory,"-storage",folder)
-    Check("save : /smalltalk-80 is looked in first","Image /smalltalk-80/VirtualImage" in out,out)
+    Check("save : /software/smalltalk-80 is looked in first","Image /software/smalltalk-80/VirtualImage" in out,out)
 
 # *******************************************************************************************
 #

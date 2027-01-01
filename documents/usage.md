@@ -103,7 +103,7 @@ What is typed goes to the window that the pointer is in.
 
 ## The emulator's menu
 
-Arrow keys move and change, and Return chooses. What you choose is kept in `smalltalk-80.cfg`, which is in `/smalltalk-80` on the board. In a list, a letter goes to the next name that starts with it.
+Arrow keys move and change, and Return chooses. What you choose is kept in `smalltalk-80.cfg`, which is in `/software/smalltalk-80` on the board. In a list, a letter goes to the next name that starts with it.
 
 - **Image** : choose one to start. It is remembered.
 - **Save it** : in its own file, or `snapshot.im` if it is `VirtualImage`. It needs `HostFiles.st`.

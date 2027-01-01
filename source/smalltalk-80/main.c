@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      The image is the one -load or -image says, or the last that was used (smalltalk-80.cfg), or Xerox's own,
-//      VirtualImage, in /smalltalk-80 or at the top of the storage. If none of them is there the menu says what
+//      VirtualImage, in /software/smalltalk-80 or at the top of the storage. If none of them is there the menu says what
 //      is needed.
 //
 //      Options, on the PC :
@@ -100,7 +100,7 @@ bool APPStart(const char *name) {
 }
 
 static const char *_FindImage(void) {
-    static const char *const usual[] = { STG_ROMS "smalltalk-80/" ST_ORIGINAL,"/smalltalk-80/" ST_ORIGINAL,"/" ST_ORIGINAL };
+    static const char *const usual[] = { STG_ROMS "smalltalk-80/" ST_ORIGINAL,"/software/smalltalk-80/" ST_ORIGINAL,"/" ST_ORIGINAL };
     FSOBJECTINFO info;
     if (SETGetImage()[0] != '\0' && FSStatus((char *)SETGetImage(),&info) >= 0) return SETGetImage();
     for (int i = 0;i < 3;i++) if (FSStatus((char *)usual[i],&info) >= 0) return usual[i];

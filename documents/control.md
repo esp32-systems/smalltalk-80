@@ -31,7 +31,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | --- | --- |
 | `start [file]` | start an image that is on the storage, or the same one again |
 | `save` | have the image save itself, in snapshot.im. HostFiles.st has to have been filed in |
-| `install [directory]` | copy Smalltalk's files to /smalltalk-80 on the storage : VirtualImage, Smalltalk-80.sources and HostFiles.st. They are in build/roms/smalltalk-80 if you don't say |
+| `install [directory]` | copy Smalltalk's files to /software/smalltalk-80 on the storage : VirtualImage, Smalltalk-80.sources and HostFiles.st. They are in build/roms/smalltalk-80 if you don't say |
 | `try <local>` | copy a file from the PC to the storage, and start it |
 
 ## The machine

@@ -335,7 +335,7 @@ results as the PC.
 
 What was asked for: the menu, debugger, `control.py` and unattended runs of the
 other emulators; a clear message when there is no image; a save that can't
-spoil the original; files in `/smalltalk-80`; tests that GitHub can run.
+spoil the original; files in `/software/smalltalk-80`; tests that GitHub can run.
 
 - [x] The layout, and the shared parts, of the other emulators.
 - [x] The machine layer, its own pointer, the menu, settings and debugger.
