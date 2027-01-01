@@ -64,8 +64,10 @@ jobs:
         run: |
           mkdir -p out && cp build/smalltalk-80 LICENSE NOTICE documents/*.md source/scripts/getroms.py source/image/HostFiles.st out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
+          cp source/shared/scripts/control.py source/scripts/machine.py out/
           patchelf --set-rpath '$ORIGIN' out/smalltalk-80
           out/smalltalk-80 --help
+          python3 -B out/control.py -h >/dev/null
           tar czf smalltalk-80-linux.tar.gz --transform 's,^out,smalltalk-80,' out
       - uses: actions/upload-artifact@v7
         with: { name: smalltalk-80-linux, path: smalltalk-80-linux.tar.gz, if-no-files-found: error }
@@ -82,6 +84,7 @@ jobs:
         run: |
           make -C source/smalltalk-80 windows
           cp LICENSE NOTICE documents/*.md source/scripts/getroms.py source/image/HostFiles.st build/windows/
+          cp source/shared/scripts/control.py source/scripts/machine.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: smalltalk-80-windows, path: build/windows, if-no-files-found: error }
 
@@ -98,7 +101,7 @@ jobs:
         shell: bash
         run: |
           python source/tests/smalltalk-80/tiny.py tiny.im
-          cd program && ./smalltalk-80.exe --help
+          cd program && ./smalltalk-80.exe --help && python -X utf8 -B control.py -h >/dev/null
           ./smalltalk-80.exe -load ../tiny.im -headless -speed 0 -frames 200 -gccheck -screenshot ../picture.ppm
           python -c "d = open('../picture.ppm','rb').read()[-2764800:]; n = sum(d[(344 * 1280 + 608 + i) * 3] == 0 for i in range(16)); print(n,'black dots'); exit(n != 8)"
 

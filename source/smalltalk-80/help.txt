@@ -11,5 +11,5 @@
   -gccheck          check the whole object memory after every garbage collection
   -report           what it did, when it closes
 
-Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape loads the image again. SHIFT or ALT
+Ctrl-F11 is the menu, and Scroll Lock the debugger. Ctrl-Escape loads the image again. SHIFT or ALT
 and the left button, or turning the wheel, is the mouse's middle button.

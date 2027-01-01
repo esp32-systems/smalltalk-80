@@ -79,7 +79,7 @@ def SaveCommand(link,storage,words,args):
          "They are in build/roms/smalltalk-80 if you don't say","media",(0,1))
 def InstallCommand(link,storage,words,args):
     here = os.path.dirname(os.path.abspath(__file__))
-    places = [ words[0] if words else os.path.join(here,"../../build/roms/smalltalk-80"),os.path.join(here,"../image") ]
+    places = [ words[0] if words else os.path.join(here,"../../build/roms/smalltalk-80"),os.path.join(here,"../image"),here ]
     files = []
     for name in FILES:
         found = [ os.path.join(p,name) for p in places if os.path.exists(os.path.join(p,name)) ]

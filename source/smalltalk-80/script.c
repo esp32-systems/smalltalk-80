@@ -72,7 +72,7 @@ bool SCRIPTUpdate(void) {
         if (strcmp(line,"shot") == 0) _Shot(arg);
         if (strcmp(line,"key") == 0) {
             static const char *names[] = { "sysrq","up","down","s","r","enter","esc",NULL };
-            static const uint8_t codes[] = { KEY_SYSRQ,KEY_UP,KEY_DOWN,KEY_S,KEY_R,KEY_ENTER,KEY_ESC };
+            static const uint8_t codes[] = { KEY_MENU,KEY_UP,KEY_DOWN,KEY_S,KEY_R,KEY_ENTER,KEY_ESC };
             for (int i = 0;names[i] != NULL;i++) if (strcmp(arg,names[i]) == 0) { MENKey(codes[i]);MENUpdate(); };
         }
         if (strcmp(line,"quit") == 0) return false;

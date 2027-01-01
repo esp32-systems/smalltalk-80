@@ -97,7 +97,7 @@ They are as on your keyboard. `_` is shown as an arrow to the left, which is Sma
 | --- | --- |
 | Escape | Select what was just typed |
 | Ctrl-C | Interrupt what is running |
-| Print Screen | The emulator's menu |
+| Ctrl-F11 | The emulator's menu |
 | Scroll Lock | Its debugger |
 | Ctrl-Escape | Load the image again, as it was last saved |
 
@@ -141,7 +141,7 @@ It is under Smalltalk's own one, for when that can't be used. Scroll Lock stops 
 
 ## Controlling it from the PC
 
-`source/scripts/control.py -h` lists what it can do : copy files, start images, type, use the mouse, take pictures, look at objects and measure. `--port tcp:localhost:6565` is for the PC version, started with `-control`. `control.md` has all of it.
+`source/scripts/control.py -h` lists what it can do : copy files, start images, type, use the mouse, take pictures, look at objects and measure. `--port tcp:localhost:6565` is for the PC version, started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. `control.md` has all of it.
 
 **The board has no clock**, so Smalltalk thinks that it is 1970. `control.py clock` tells it the time.
 
