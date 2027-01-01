@@ -14,6 +14,8 @@ It needs a C compiler, CMake and SDL3. `build/smalltalk-80 --help` lists the opt
 
 | | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-load <file>` | An image from anywhere on the PC. Its directory is then the storage, so its other files are found |
 | `-image <path>` | An image on the storage |
 | `-storage <dir>` | Where the "SD card" is |
