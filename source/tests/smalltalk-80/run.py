@@ -120,14 +120,13 @@ def Save(directory):
     Check("save : and the original is as it was",Hash(image) == before)
     code,out,picture = Run(directory,"-storage",folder)
     Check("save : what was saved is started next time","/snapshot.im" in out and Answer(picture) == SUM,out)
-    for f in os.listdir(folder): os.remove(os.path.join(folder,f))
-    os.mkdir(os.path.join(folder,"smalltalk-80"))
+    shutil.rmtree(folder);os.makedirs(os.path.join(folder,"software/smalltalk-80"))
     Make(image)
     code,out,picture = Run(directory,"-storage",folder)
     Check("save : an image at the top is found","Image /VirtualImage" in out,out)
     for f in os.listdir(folder):
         if f.endswith(".cfg"): os.remove(os.path.join(folder,f))
-    Make(os.path.join(folder,"smalltalk-80",ORIGINAL))
+    Make(os.path.join(folder,"software/smalltalk-80",ORIGINAL))
     code,out,picture = Run(directory,"-storage",folder)
     Check("save : /software/smalltalk-80 is looked in first","Image /software/smalltalk-80/VirtualImage" in out,out)
 
